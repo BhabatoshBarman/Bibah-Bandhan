@@ -4910,6 +4910,41 @@ input,select,textarea{border-radius:12px!important}
 
 </style>
 
+
+<style>
+/* Bibah Bandhan premium action feedback and client cards */
+.bb-modal-backdrop{position:fixed;inset:0;z-index:100000;display:grid;place-items:center;padding:18px;background:rgba(13,20,40,.48);backdrop-filter:blur(8px);animation:bbFade .18s ease}
+.bb-modal-card{width:min(520px,100%);max-height:min(86vh,760px);overflow:auto;border:1px solid #ffffffb8;border-radius:22px;background:linear-gradient(145deg,#fff,#f3f5ff);box-shadow:0 26px 80px #101a3d55;color:#20263d;animation:bbPop .24s cubic-bezier(.2,.8,.2,1)}
+.bb-modal-head{display:flex;align-items:center;gap:12px;padding:17px 20px;border-bottom:1px solid #e7e9f2}.bb-modal-mark{width:38px;height:38px;border-radius:13px;display:grid;place-items:center;color:#fff;background:linear-gradient(135deg,#8065ed,#19b7a6);box-shadow:0 6px 16px #6657c744}.bb-modal-head strong{display:block;font-size:16px}.bb-modal-head small{display:block;color:#798097;font-size:11px;margin-top:2px}.bb-modal-x{margin-left:auto;border:0;background:#edf0f7;border-radius:10px;width:32px;height:32px;font-size:22px;color:#65708b;cursor:pointer}.bb-modal-body{padding:20px}.bb-modal-body>p{white-space:pre-wrap;line-height:1.65;color:#535d75;margin:0 0 16px}.bb-modal-field{display:grid;gap:7px;margin:12px 0;color:#4d5670;font-size:12px;font-weight:700}.bb-modal-field input,.bb-modal-field select{width:100%;border:1px solid #dce1ef;border-radius:12px;padding:12px 13px;background:#fff;color:#20263d;outline:none}.bb-modal-field input:focus,.bb-modal-field select:focus{border-color:#8170e8;box-shadow:0 0 0 3px #8170e822}.bb-modal-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:20px}.bb-modal-actions [data-cancel]:empty{display:none}.bb-modal-actions .btn-danger{background:linear-gradient(135deg,#df5268,#b83250);color:#fff;border:0}
+.bb-all-profile-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(285px,1fr));gap:14px;padding:4px}.bb-all-profile-card{background:linear-gradient(145deg,#fff,#f8f9ff);border:1px solid #e8ebf5;border-radius:18px;padding:15px;box-shadow:0 8px 22px #25345a0d;animation:bbFade .25s ease both}.bb-all-profile-top{display:flex;gap:12px;align-items:center}.bb-profile-avatar{width:64px;height:72px;border-radius:13px;overflow:hidden;display:grid;place-items:center;background:#edf0fa;color:#818ba8;font-size:22px;flex:0 0 auto}.bb-profile-avatar img{width:100%;height:100%;object-fit:cover}.bb-profile-title{min-width:0;display:grid;gap:3px}.bb-profile-title strong{font-size:15px;color:#252d47}.bb-profile-title small{font-size:10px;color:#8189a0;overflow-wrap:anywhere}.bb-status-chip{display:inline-flex;width:max-content;border-radius:20px;padding:3px 9px;font-size:10px;font-weight:800;background:#edf0f8;color:#5d6680;text-transform:capitalize}.bb-status-chip.verified{background:#e3f7ed;color:#16804f}.bb-status-chip.pending{background:#fff4d9;color:#936600}.bb-status-chip.archived,.bb-status-chip.inactive{background:#f1e9ed;color:#87566a}.bb-all-profile-facts{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:14px 0}.bb-all-profile-facts span{background:#f2f4fb;border-radius:11px;padding:8px;text-align:center}.bb-all-profile-facts b,.bb-all-profile-facts small{display:block}.bb-all-profile-facts b{font-size:12px;color:#323b59}.bb-all-profile-facts small{font-size:9px;color:#8a91a7;margin-top:2px}.bb-all-profile-meta{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:12px 0;border-top:1px solid #edf0f6}.bb-all-profile-meta div{min-width:0}.bb-all-profile-meta small,.bb-all-profile-meta b{display:block}.bb-all-profile-meta small{font-size:10px;color:#8a91a7}.bb-all-profile-meta b{font-size:11px;color:#48516c;overflow-wrap:anywhere;margin-top:2px}.bb-all-profile-actions{display:flex;flex-wrap:wrap;gap:6px;border-top:1px solid #edf0f6;padding-top:12px}.bb-all-profile-actions .btn{font-size:11px;padding:7px 10px}
+@keyframes bbFade{from{opacity:0}to{opacity:1}}@keyframes bbPop{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
+@media(max-width:600px){.bb-modal-card{border-radius:18px}.bb-modal-body{padding:15px}.bb-all-profile-grid{grid-template-columns:1fr}.bb-modal-actions{position:sticky;bottom:0;background:linear-gradient(transparent,#f8f9ff 22%);padding-top:10px}}
+</style>
+
+
+<style id="bb-requested-polish-v2">
+/* Compact footer branch application CTA */
+.bb-footer-apply-compact{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:19px 22px;margin-top:18px;background:linear-gradient(115deg,rgba(255,255,255,.075),rgba(221,180,111,.07));border-color:rgba(220,190,143,.24)}
+.bb-footer-apply-copy strong{display:block;margin:5px 0;color:#fff;font-size:1.08rem}.bb-footer-apply-copy p{margin:0;color:#cbb9b7;font-size:.84rem}
+.bb-footer-apply-button{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:46px;padding:0 18px;border:1px solid rgba(255,255,255,.2);border-radius:13px;color:#251b1b;background:linear-gradient(135deg,#f3d9a0,#d8ad67);font-weight:800;white-space:nowrap;box-shadow:0 8px 22px rgba(0,0,0,.18);transition:transform .22s ease,box-shadow .22s ease,filter .22s ease;cursor:pointer}
+.bb-footer-apply-button:hover{transform:translateY(-2px);box-shadow:0 12px 26px rgba(0,0,0,.25);filter:saturate(1.08)}.bb-footer-apply-button:active{transform:translateY(1px) scale(.985)}
+.bb-franchise-modal .modal-card{width:min(760px,96vw);max-height:90vh;overflow:auto;border:1px solid rgba(222,191,139,.28);border-radius:22px;box-shadow:0 28px 90px rgba(15,15,25,.32);animation:bbModalSoftIn .28s cubic-bezier(.2,.8,.2,1) both}
+.bb-franchise-modal .modal-head{align-items:center}.bb-modal-kicker{display:block;font-size:10px;font-weight:800;letter-spacing:.16em;color:#b58b4b;margin-bottom:4px}.bb-franchise-intro{margin:0 0 16px;color:#72788a;font-size:13px;line-height:1.7}
+@keyframes bbModalSoftIn{from{opacity:0;transform:translateY(14px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+/* Receipt print-size selector */
+.bb-receipt-size-label{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700;color:#687087}.bb-receipt-size-label select{min-height:38px;padding:0 10px;border:1px solid #dce1ed;border-radius:10px;background:#fff;color:#27304a;font-weight:700}
+.receipt-paper.receipt-4x6{width:4in;min-height:6in;max-width:100%;margin:0 auto;box-sizing:border-box}.receipt-paper.receipt-a4{width:210mm;min-height:297mm;max-width:100%;margin:0 auto;box-sizing:border-box}
+/* Small, purposeful motion for actions and status feedback. No sound. */
+.btn,.admin-nav-item,.bb-all-profile-actions button{transition:transform .18s ease,box-shadow .18s ease,filter .18s ease}
+.btn:not(:disabled):hover{transform:translateY(-1px);filter:brightness(1.025)}.btn:not(:disabled):active{transform:translateY(1px) scale(.985)}
+.message-modal .message-card{animation:bbModalSoftIn .24s ease both}.message-modal.error .message-mark{animation:bbErrorNudge .32s ease both}.message-modal.info .message-mark{animation:bbInfoPulse 1.2s ease-in-out infinite alternate}
+@keyframes bbErrorNudge{0%,100%{transform:translateX(0)}25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}@keyframes bbInfoPulse{from{box-shadow:0 8px 18px rgba(55,111,190,.12)}to{box-shadow:0 10px 28px rgba(55,111,190,.28)}}
+#bbGlobalLoader{height:3px!important;background:linear-gradient(90deg,transparent,#d6ad68,#8bd9dc,#d6ad68,transparent)!important;background-size:220% 100%!important;animation:bbLoadFlow 1.15s linear infinite!important}
+@media(max-width:650px){.bb-footer-apply-compact{align-items:flex-start;flex-direction:column}.bb-footer-apply-button{width:100%}.bb-franchise-modal .form-grid{grid-template-columns:1fr!important}.bb-receipt-size-label{width:100%;justify-content:flex-start}}
+@media print{.bb-receipt-size-label,.receipt-actions{display:none!important}.receipt-paper.receipt-4x6{width:4in!important;min-height:6in!important;max-width:none!important}.receipt-paper.receipt-a4{width:210mm!important;min-height:297mm!important;max-width:none!important}}
+@media(prefers-reduced-motion:reduce){.bb-footer-apply-button,.btn,.bb-franchise-modal .modal-card,.message-modal .message-card{animation:none!important;transition:none!important}}
+</style>
+
 </head>
 <body class="bn protect-page">
   <header class="topbar">
@@ -5681,21 +5716,9 @@ input,select,textarea{border-radius:12px!important}
       </div>
     </section>
 
-    <section class="bb-footer-network" aria-label="Franchise application">
-      <div class="bb-footer-network-head"><div><span class="bb-footer-kicker">JOIN OUR NETWORK</span><strong>বিবাহ বন্ধন ফ্র্যাঞ্চাইজি / শাখা আবেদন</strong><p>আপনার এলাকায় Bibah Bandhan-এর শাখা চালু করতে আগ্রহী হলে আবেদন জমা দিন।</p></div></div>
-      <form id="franchiseApplicationForm" class="form-grid" style="margin-top:18px">
-        <div class="field"><label>আপনার নাম *</label><input name="applicantName" required maxlength="100"></div>
-        <div class="field"><label>মোবাইল নম্বর *</label><input name="phone" required inputmode="tel" maxlength="15"></div>
-        <div class="field"><label>Email</label><input name="email" type="email"></div>
-        <div class="field"><label>জেলা *</label><input name="district" required></div>
-        <div class="field"><label>শহর / এলাকা</label><input name="city"></div>
-        <div class="field"><label>প্রস্তাবিত শাখার স্থান *</label><input name="proposedLocation" required></div>
-        <div class="field"><label>অফিসের ব্যবস্থা আছে?</label><select name="officeAvailable"><option value="">নির্বাচন করুন</option><option>হ্যাঁ</option><option>না</option><option>ব্যবস্থা করা সম্ভব</option></select></div>
-        <div class="field"><label>পূর্ব অভিজ্ঞতা</label><input name="experience" placeholder="ব্যবসা / সার্ভিস / Marriage Bureau"></div>
-        <div class="field full"><label>সম্পূর্ণ ঠিকানা</label><textarea name="address" rows="2"></textarea></div>
-        <div class="field full"><label>আপনার সম্পর্কে / অতিরিক্ত তথ্য</label><textarea name="description" rows="3"></textarea></div>
-        <div class="form-actions"><button class="btn btn-primary" type="submit">ফ্র্যাঞ্চাইজি আবেদন জমা দিন</button><span id="franchiseApplicationStatus" class="note" aria-live="polite"></span></div>
-      </form>
+    <section class="bb-footer-network bb-footer-apply-compact" aria-label="Franchise application">
+      <div class="bb-footer-apply-copy"><span class="bb-footer-kicker">JOIN OUR NETWORK</span><strong>আপনার এলাকায় বিবাহ বন্ধনের শাখা খুলতে চান?</strong><p>শাখা / ফ্র্যাঞ্চাইজি সংক্রান্ত আবেদন জমা দিতে নিচের বাটনে ক্লিক করুন।</p></div>
+      <button class="bb-footer-apply-button" type="button" data-open-franchise><i class="fa-solid fa-building-circle-check"></i><span>Apply for Branch</span><i class="fa-solid fa-arrow-up-right-from-square"></i></button>
     </section>
 
     <!-- SEO Footer Note -->
@@ -6022,6 +6045,28 @@ input,select,textarea{border-radius:12px!important}
   </div>
 
 
+  <div class="modal bb-franchise-modal" id="franchiseApplicationModal" aria-hidden="true">
+    <div class="modal-card">
+      <div class="modal-head"><div><span class="bb-modal-kicker">JOIN OUR NETWORK</span><h3>Branch / Franchise Application</h3></div><button class="btn btn-icon btn-soft" type="button" data-close-modal aria-label="Close">×</button></div>
+      <div class="modal-body">
+        <p class="bb-franchise-intro">আপনার এলাকার তথ্য দিয়ে আবেদনটি জমা দিন। Head Office থেকে আপনার সঙ্গে যোগাযোগ করা হবে।</p>
+        <form id="franchiseApplicationForm" class="form-grid">
+          <div class="field"><label>আপনার নাম *</label><input name="applicantName" required maxlength="100"></div>
+          <div class="field"><label>মোবাইল নম্বর *</label><input name="phone" required inputmode="tel" maxlength="15"></div>
+          <div class="field"><label>Email</label><input name="email" type="email"></div>
+          <div class="field"><label>জেলা *</label><input name="district" required></div>
+          <div class="field"><label>শহর / এলাকা</label><input name="city"></div>
+          <div class="field"><label>প্রস্তাবিত শাখার স্থান *</label><input name="proposedLocation" required></div>
+          <div class="field"><label>অফিসের ব্যবস্থা আছে?</label><select name="officeAvailable"><option value="">নির্বাচন করুন</option><option>হ্যাঁ</option><option>না</option><option>ব্যবস্থা করা সম্ভব</option></select></div>
+          <div class="field"><label>পূর্ব অভিজ্ঞতা</label><input name="experience" placeholder="ব্যবসা / সার্ভিস / Marriage Bureau"></div>
+          <div class="field full"><label>সম্পূর্ণ ঠিকানা</label><textarea name="address" rows="2"></textarea></div>
+          <div class="field full"><label>আপনার সম্পর্কে / অতিরিক্ত তথ্য</label><textarea name="description" rows="3"></textarea></div>
+          <div class="form-actions full"><button class="btn btn-primary" type="submit"><i class="fa-solid fa-paper-plane"></i> আবেদন জমা দিন</button><span id="franchiseApplicationStatus" class="note" aria-live="polite"></span></div>
+        </form>
+      </div>
+    </div>
+  </div>
+
   <div class="modal" id="receiptModal" aria-hidden="true">
     <div class="modal-card" style="width:min(720px, 96vw)">
       <div class="modal-head">
@@ -6031,7 +6076,7 @@ input,select,textarea{border-radius:12px!important}
       <div class="modal-body">
         <div id="receiptBody"></div>
         <div class="receipt-actions">
-          <input id="receiptSize" type="hidden" value="4x6">
+          <label class="bb-receipt-size-label" for="receiptSize">Paper Size <select id="receiptSize"><option value="4x6">4 × 6 inch Receipt</option><option value="a4">A4 Paper</option></select></label>
           <button class="btn btn-soft" type="button" data-close-modal>Close</button>
           <button class="btn btn-primary" type="button" id="printReceiptBtn">Print / Save PDF</button>
         </div>
@@ -6336,7 +6381,7 @@ input,select,textarea{border-radius:12px!important}
 
   <div class="toast" id="toast"></div>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-  <script src="index.js?v=20261123-v6-final"></script>
+  <script src="index.js?v=20261126-v7-finance"></script>
 
 <style id="bb-superadmin-dark-public-refresh">
 /* ===== Super Admin: single sidebar + graphite dashboard ===== */

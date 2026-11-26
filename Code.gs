@@ -2,16 +2,44 @@
 const SPREADSHEET_ID = '1SOnwBJ_KxTCvc8PAE2q_TDnC_2B16SeLub6F_DQgZVA';
 const PROFILE_FOLDER_ID = '18XtSpxiZKx7NQZRnkY3PpwPI56tQcM46';
 // No production password is stored in source. Run createInitialSuperAdmin() once after editing its setup values below.
-const INITIAL_SUPER_ADMIN_USERNAME = 'BHABATOSHB';
-const INITIAL_SUPER_ADMIN_EMAIL = 'bhabatosh5590@gmail.com';
-const INITIAL_SUPER_ADMIN_PASSWORD = 'Bhabatosh@572594';
+const INITIAL_SUPER_ADMIN_USERNAME = 'CHANGE_THIS_USERNAME';
+const INITIAL_SUPER_ADMIN_EMAIL = 'CHANGE_THIS_EMAIL@example.com';
+const INITIAL_SUPER_ADMIN_PASSWORD = 'CHANGE_THIS_TO_A_UNIQUE_16_CHAR_PASSWORD';
 // Telegram bot token is added by the owner in Apps Script only. Never put it in index.js.
-const TELEGRAM_BOT_TOKEN = '9236424987:AAG_-6dUUCcBIjltkUVI7c6P6PW0GhCMpQo';
-const TELEGRAM_CHAT_ID = '1489781609';
-const DEFAULT_FRANCHISE_FEE = 5000;
+const TELEGRAM_BOT_TOKEN = ''; // Configure BB_TELEGRAM_BOT_TOKEN in Script Properties.
+const TELEGRAM_CHAT_ID = ''; // Configure BB_TELEGRAM_CHAT_ID in Script Properties.
+const DEFAULT_FRANCHISE_FEE = 0;
 const DEFAULT_MONTHLY_BRANCH_FEE = 500;
-const DEFAULT_BFX_FEE_PER_SIDE = 1000;
+const DEFAULT_BFX_COMMISSION_PERCENT = 5;
 const FRANCHISE_WARNING_LIMIT = 3;
+
+function getFranchiseSettings_() {
+  const p=PropertiesService.getScriptProperties();
+  const read=(key, fallback)=>{const n=Number(p.getProperty(key));return Number.isFinite(n)&&n>=0?n:fallback;};
+  return {
+    franchiseFee:read('BB_FRANCHISE_FEE',DEFAULT_FRANCHISE_FEE),
+    monthlyBranchFee:read('BB_MONTHLY_BRANCH_FEE',DEFAULT_MONTHLY_BRANCH_FEE),
+    marriageFixPercent:read('BB_MARRIAGE_FIX_PERCENT',DEFAULT_BFX_COMMISSION_PERCENT)
+  };
+}
+function saveFranchiseSettings_(d) {
+  const s=requireSession_(d.token); if(s.accountRole!=='super_admin') throw new Error('Only Super Admin can change fee settings.'); requireSuperAdminWorkspace_(s);
+  const vals={franchiseFee:Number(d.franchiseFee),monthlyBranchFee:Number(d.monthlyBranchFee),marriageFixPercent:Number(d.marriageFixPercent)};
+  Object.keys(vals).forEach(k=>{if(!Number.isFinite(vals[k])||vals[k]<0||vals[k]>100000000)throw new Error('Invalid '+k+' value.');});
+  if(vals.marriageFixPercent>100)throw new Error('Marriage Fix percentage cannot exceed 100%.');
+  const p=PropertiesService.getScriptProperties();p.setProperties({BB_FRANCHISE_FEE:String(vals.franchiseFee),BB_MONTHLY_BRANCH_FEE:String(vals.monthlyBranchFee),BB_MARRIAGE_FIX_PERCENT:String(vals.marriageFixPercent)},false);
+  // Keep each branch's future monthly fee aligned with the central setting.
+  const bs=getSheet_(BRANCH_SHEET,BRANCH_HEADERS);readSheet_(BRANCH_SHEET,BRANCH_HEADERS).filter(b=>b.branchId!=='BB-HO-001').forEach(b=>{const f=findByKey_(bs,'branchId',b.branchId);setCellByHeader_(bs,f.row,BRANCH_HEADERS,'monthlyRent',vals.monthlyBranchFee);});
+  logActivity_({userId:s.userId,role:s.accountRole,branchId:'',action:'UPDATE_FRANCHISE_SETTINGS',entityType:'Settings',entityId:'FRANCHISE_FEES',details:JSON.stringify(vals)});
+  return json_({ok:true,config:vals});
+}
+function resetDemoFranchiseFeesToZero() {
+  // Run manually only on the demo workbook before launch. Keeps clients and payments intact.
+  setupSheets_();const bs=getSheet_(BRANCH_SHEET,BRANCH_HEADERS),ls=getSheet_(FRANCHISE_LEDGER_SHEET,FRANCHISE_LEDGER_HEADERS);
+  readSheet_(FRANCHISE_LEDGER_SHEET,FRANCHISE_LEDGER_HEADERS).filter(x=>x.entryType==='FRANCHISE_FEE').forEach(x=>{const f=findByKey_(ls,'ledgerId',x.ledgerId);['amount','paidAmount','balance'].forEach(k=>setCellByHeader_(ls,f.row,FRANCHISE_LEDGER_HEADERS,k,0));setCellByHeader_(ls,f.row,FRANCHISE_LEDGER_HEADERS,'status','paid');setCellByHeader_(ls,f.row,FRANCHISE_LEDGER_HEADERS,'note','Demo reset: initial franchise fee waived');});
+  readSheet_(BRANCH_SHEET,BRANCH_HEADERS).filter(b=>b.branchId!=='BB-HO-001').forEach(b=>{const f=findByKey_(bs,'branchId',b.branchId);setCellByHeader_(bs,f.row,BRANCH_HEADERS,'franchiseFee',0);recalculateBranchBalance_(b.branchId);});
+  return 'Demo franchise joining fees reset to ₹0. Monthly fees and client records were retained.';
+}
 
 function getWorkbook_() {
   const props=PropertiesService.getScriptProperties();
@@ -337,6 +365,7 @@ function setPublicVisibility_(data) {
   if(!['super_admin','branch_manager'].includes(session.accountRole)) throw new Error('Only an authorized manager can publish a profile.');
   if(session.accountRole==='super_admin' && !['head_office','super_admin'].includes(session.workspace)) throw new Error('Select a workspace first.');
   const sheet=getSheet_(PROFILE_SHEET,PROFILE_HEADERS), found=findById_(sheet,data.id);
+  if(session.accountRole==='super_admin'&&session.workspace==='head_office'&&found.item.branchId!=='BB-HO-001') throw new Error('Head Office workspace can publish only Head Office profiles.');
   const effectiveRole=session.accountRole==='super_admin'?'super_admin':session.accountRole;
   if(effectiveRole==='branch_manager' && found.item.branchId!==session.branchId) throw new Error('This profile belongs to another branch.');
   if(String(found.item.status||'').toLowerCase()!=='verified') throw new Error('Approve/verify the profile before publishing it.');
@@ -347,13 +376,18 @@ function setPublicVisibility_(data) {
 }
 
 function setProfileStatus_(data) {
-  const session = requireSession_(data.token);
-  if (session.role !== 'admin') throw new Error('Only admin can approve client profiles');
-
-  const sheet = getSheet_(PROFILE_SHEET, PROFILE_HEADERS);
-  const found = findById_(sheet, data.id);
-  setCellByHeader_(sheet, found.row, PROFILE_HEADERS, 'status', data.status || 'pending');
-  return json_({ ok: true });
+  const session=requireSession_(data.token);
+  if(!['super_admin','branch_manager'].includes(session.accountRole)) throw new Error('Only authorized managers can verify client profiles.');
+  if(session.accountRole==='super_admin'&&!['head_office','super_admin'].includes(session.workspace)) throw new Error('Select a workspace first.');
+  const next=String(data.status||'pending').toLowerCase();
+  if(!['pending','verified','inactive','archived'].includes(next)) throw new Error('Invalid profile status.');
+  const sheet=getSheet_(PROFILE_SHEET,PROFILE_HEADERS),found=findById_(sheet,data.id);
+  if(session.accountRole==='branch_manager'&&found.item.branchId!==session.branchId) throw new Error('This profile belongs to another branch.');
+  if(session.accountRole==='super_admin'&&session.workspace==='head_office'&&found.item.branchId!=='BB-HO-001') throw new Error('Head Office workspace can verify only Head Office profiles.');
+  setCellByHeader_(sheet,found.row,PROFILE_HEADERS,'status',next);
+  if(next!=='verified') setCellByHeader_(sheet,found.row,PROFILE_HEADERS,'publicVisibility','false');
+  logActivity_({userId:session.userId,role:session.accountRole,branchId:found.item.branchId,action:'PROFILE_STATUS_'+next.toUpperCase(),entityType:'Profile',entityId:data.id});
+  return json_({ok:true,status:next});
 }
 
 function saveProfileNote_(data) {
@@ -1185,7 +1219,7 @@ const USER_HEADERS = ['userId','username','email','phone','name','role','branchI
 const ACCESS_REQUEST_HEADERS = ['requestId','timestamp','profileId','profileBranchId','requestingBranchId','requestedByUserId','requestedByName','status','decisionByUserId','decisionAt','clientConsent','note'];
 const ACTIVITY_HEADERS = ['logId','timestamp','userId','role','branchId','action','entityType','entityId','details'];
 const FRANCHISE_LEDGER_HEADERS = ['ledgerId','timestamp','branchId','entryType','period','dueDate','amount','paidAmount','balance','status','paidAt','paymentMode','reference','recordedByUserId','note'];
-const MARRIAGE_SETTLEMENT_HEADERS = ['settlementId','marriageId','timestamp','profileId','side','branchId','bfxAmount','status','paidAt','paymentMode','reference','recordedByUserId','paidAmount','balance'];
+const MARRIAGE_SETTLEMENT_HEADERS = ['settlementId','marriageId','timestamp','profileId','side','branchId','bfxAmount','status','paidAt','paymentMode','reference','recordedByUserId','paidAmount','balance','agreementAmount','commissionRate'];
 const RECOVERY_HEADERS = ['recoveryId','userId','email','otpHash','expiresAt','usedAt','attempts','createdAt'];
 const SESSION_TTL_HOURS = 12;
 
@@ -1227,7 +1261,9 @@ function initializeFranchiseSystem() {
   ensureHeadOffice_();
   upgradeFinanceRows_();
   migrateLegacyOwnership_();
-  return 'Backup created: ' + backup + '. Franchise sheets initialized additively. Next run createInitialSuperAdmin() after editing the setup values.';
+  resetDemoFranchiseFeesToZero();
+  installFranchiseMonthlyTrigger();
+  return 'Backup created: ' + backup + '. Franchise sheets initialized additively. Demo joining-fee balances reset to zero and monthly fee trigger installed. If no Super Admin exists, configure the setup values and run createInitialSuperAdmin().';
 }
 
 function upgradeFinanceRows_() {
@@ -1324,9 +1360,11 @@ function doPost(e) {
     if(action==='getPrivateFile') return getPrivateFile_(data);
     if(action==='listAccessRequests') return listAccessRequests_(data);
     if(action==='recordFranchisePayment') return recordFranchisePayment_(data);
+    if(action==='recordFranchiseLedgerPayment') return recordFranchiseLedgerPayment_(data);
     if(action==='recordBfxPayment') return recordBfxPayment_(data);
     if(action==='uploadMeetingRecordScan') { const ss=requireSession_(data.token); enforceActionScope_(ss,'saveMeeting',{maleProfileId:data.maleProfileId||'',femaleProfileId:data.femaleProfileId||''}); return uploadMeetingRecordScan_(data,ss); }
     if(action==='getFranchiseOverview') return getFranchiseOverview_(data);
+    if(action==='saveFranchiseSettings') return saveFranchiseSettings_(data);
     if(action==='logout') return logoutSession_(data);
     if(action==='dashboard') return franchiseDashboard_(data);
     if(action==='createProfile') return franchiseCreateProfile_(data);
@@ -1470,10 +1508,10 @@ function createBranch_(d) {
   let code=String(d.branchCode||name.replace(/[^A-Za-z]/g,'').slice(0,3)).toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,5);
   if(!code) code='BR';
   const all=readSheet_(BRANCH_SHEET,BRANCH_HEADERS); if(all.some(b=>String(b.branchCode||'').toUpperCase()===code)) throw new Error('Branch code already exists. Please use a different short code.');
-  const id='BB-'+code+'-'+Utilities.getUuid().replace(/-/g,'').slice(0,8).toUpperCase(); const b={branchId:id,branchCode:code,branchName:name,city:d.city||'',address:d.address||'',phone:d.phone||'',email:d.email||'',ownerName:d.ownerName||'',ownerPhone:d.ownerPhone||'',ownerEmail:d.ownerEmail||'',ownerAddress:d.ownerAddress||'',ownerIdNote:d.ownerIdNote||'',status:'pending',createdAt:new Date(),createdBy:s.userId,franchiseFee:DEFAULT_FRANCHISE_FEE,monthlyRent:DEFAULT_MONTHLY_BRANCH_FEE,outstandingAmount:DEFAULT_FRANCHISE_FEE,warningCount:0};
+  const cfg=getFranchiseSettings_(); const id='BB-'+code+'-'+Utilities.getUuid().replace(/-/g,'').slice(0,8).toUpperCase(); const b={branchId:id,branchCode:code,branchName:name,city:d.city||'',address:d.address||'',phone:d.phone||'',email:d.email||'',ownerName:d.ownerName||'',ownerPhone:d.ownerPhone||'',ownerEmail:d.ownerEmail||'',ownerAddress:d.ownerAddress||'',ownerIdNote:d.ownerIdNote||'',status:'pending',createdAt:new Date(),createdBy:s.userId,franchiseFee:cfg.franchiseFee,monthlyRent:cfg.monthlyBranchFee,outstandingAmount:0,warningCount:0};
   appendObject_(getSheet_(BRANCH_SHEET,BRANCH_HEADERS),BRANCH_HEADERS,b);
-  appendObject_(getSheet_(FRANCHISE_LEDGER_SHEET,FRANCHISE_LEDGER_HEADERS),FRANCHISE_LEDGER_HEADERS,{ledgerId:'FL-'+Date.now(),timestamp:new Date(),branchId:id,entryType:'FRANCHISE_FEE',amount:DEFAULT_FRANCHISE_FEE,paidAmount:0,balance:DEFAULT_FRANCHISE_FEE,status:'pending',recordedByUserId:s.userId,note:'Initial franchise ID fee'});
-  logActivity_({userId:s.userId,role:s.accountRole,branchId:id,action:'CREATE_BRANCH',entityType:'Branch',entityId:id}); notifyTelegram_('নতুন Branch তৈরি হয়েছে\n'+name+'\nBranch ID: '+id+'\nপ্রাথমিক Franchise Fee: ₹'+DEFAULT_FRANCHISE_FEE); return json_({ok:true,branch:b});
+  if(cfg.franchiseFee>0) appendObject_(getSheet_(FRANCHISE_LEDGER_SHEET,FRANCHISE_LEDGER_HEADERS),FRANCHISE_LEDGER_HEADERS,{ledgerId:'FL-'+Date.now(),timestamp:new Date(),branchId:id,entryType:'FRANCHISE_FEE',amount:cfg.franchiseFee,paidAmount:0,balance:cfg.franchiseFee,status:'pending',recordedByUserId:s.userId,note:'Initial franchise ID fee'});
+  logActivity_({userId:s.userId,role:s.accountRole,branchId:id,action:'CREATE_BRANCH',entityType:'Branch',entityId:id}); notifyTelegram_('নতুন Branch তৈরি হয়েছে\n'+name+'\nBranch ID: '+id+'\nপ্রাথমিক Franchise Fee: ₹'+cfg.franchiseFee); return json_({ok:true,branch:b});
 }
 
 function updateBranchStatus_(d) {
@@ -1580,6 +1618,19 @@ function recordFranchisePayment_(d) {
   return json_({ok:true,unappliedCredit:remaining});
 }
 
+function recordFranchiseLedgerPayment_(d) {
+  const s=requireSession_(d.token);if(s.accountRole!=='super_admin')throw new Error('Only Super Admin can verify branch payments.');requireSuperAdminWorkspace_(s);
+  const sh=getSheet_(FRANCHISE_LEDGER_SHEET,FRANCHISE_LEDGER_HEADERS),f=findByKey_(sh,'ledgerId',d.ledgerId),row=f.item;
+  if(row.branchId==='BB-HO-001')throw new Error('Head Office has no branch fee due.');
+  const total=Number(row.amount||0),paid=Number(row.paidAmount||0),due=Math.max(0,total-paid);if(due<=0)throw new Error('This bill is already paid.');
+  const amount=d.amount==null||d.amount===''?due:Number(d.amount);if(!Number.isFinite(amount)||amount<=0||amount>due)throw new Error('Enter a valid amount up to the outstanding bill amount ₹'+due+'.');
+  const nextPaid=paid+amount,balance=Math.max(0,total-nextPaid),mode=d.paymentMode||'Cash';
+  setCellByHeader_(sh,f.row,FRANCHISE_LEDGER_HEADERS,'paidAmount',nextPaid);setCellByHeader_(sh,f.row,FRANCHISE_LEDGER_HEADERS,'balance',balance);setCellByHeader_(sh,f.row,FRANCHISE_LEDGER_HEADERS,'status',balance===0?'paid':'partial');setCellByHeader_(sh,f.row,FRANCHISE_LEDGER_HEADERS,'paidAt',new Date());setCellByHeader_(sh,f.row,FRANCHISE_LEDGER_HEADERS,'paymentMode',mode);setCellByHeader_(sh,f.row,FRANCHISE_LEDGER_HEADERS,'reference',d.reference||'');
+  appendObject_(getSheet_(FINANCE_TX_SHEET,FINANCE_TX_HEADERS),FINANCE_TX_HEADERS,{transactionId:'TX-'+Utilities.getUuid().slice(0,12),timestamp:new Date(),branchId:row.branchId,transactionType:'MONTHLY_FEE_PAYMENT',relatedId:row.ledgerId,amount:amount,paymentMode:mode,reference:d.reference||'',recordedByUserId:s.userId,note:d.note||('Monthly fee '+(row.period||''))});
+  recalculateBranchBalance_(row.branchId);logActivity_({userId:s.userId,role:s.accountRole,branchId:row.branchId,action:'BRANCH_MONTHLY_FEE_PAYMENT',entityType:'FranchiseLedger',entityId:row.ledgerId,details:'Amount '+amount});
+  return json_({ok:true,paidAmount:nextPaid,balance:balance,status:balance===0?'paid':'partial'});
+}
+
 function getFranchiseOverview_(d) {
   const s=requireSession_(d.token); if(s.accountRole!=='super_admin') throw new Error('Only Super Admin can view franchise overview.'); requireSuperAdminWorkspace_(s);
   const branches=readSheet_(BRANCH_SHEET,BRANCH_HEADERS).filter(b=>b.branchId!=='BB-HO-001');
@@ -1587,12 +1638,18 @@ function getFranchiseOverview_(d) {
   const settlements=readSheet_(MARRIAGE_SETTLEMENT_SHEET,MARRIAGE_SETTLEMENT_HEADERS).filter(x=>x.branchId!=='BB-HO-001');
   const transactions=readSheet_(FINANCE_TX_SHEET,FINANCE_TX_HEADERS).filter(x=>x.branchId!=='BB-HO-001');
   const applications=readSheet_(FRANCHISE_APPLICATION_SHEET,FRANCHISE_APPLICATION_HEADERS);
-  return json_({ok:true,branches:branches.map(b=>Object.assign({},b,{ledger:ledger.filter(x=>x.branchId===b.branchId)})),ledger:ledger,settlements:settlements,transactions:transactions,applications:applications,config:{franchiseFee:DEFAULT_FRANCHISE_FEE,monthlyBranchFee:DEFAULT_MONTHLY_BRANCH_FEE,bfxFeePerSide:DEFAULT_BFX_FEE_PER_SIDE}});
+  return json_({ok:true,branches:branches.map(b=>Object.assign({},b,{ledger:ledger.filter(x=>x.branchId===b.branchId)})),ledger:ledger,settlements:settlements,transactions:transactions,applications:applications,config:getFranchiseSettings_()});
 }
 
 function franchiseCompleteMarriage_(d,s) {
   const partnerId=String(d.marriedWithProfileId||'');
-  if(!partnerId) return completeMarriage_(d);
+  if(!partnerId) {
+    const single=readSheet_(PROFILE_SHEET,PROFILE_HEADERS).find(p=>p.id===d.id);if(!single)throw new Error('Profile not found.');
+    const result=completeMarriage_(d),cfg=getFranchiseSettings_(),owner=single.branchId||'BB-HO-001',isHeadOffice=owner==='BB-HO-001',agreementAmount=Math.max(0,Number(single.agreementAmount||single.marriageFee||0)),commission=Math.round(agreementAmount*cfg.marriageFixPercent/100),marriageId='MAR-SINGLE-'+single.id+'-'+String(d.marriageDate||'').replace(/[^0-9]/g,'');
+    const sh=getSheet_(MARRIAGE_SETTLEMENT_SHEET,MARRIAGE_SETTLEMENT_HEADERS),exists=readSheet_(MARRIAGE_SETTLEMENT_SHEET,MARRIAGE_SETTLEMENT_HEADERS).some(x=>x.marriageId===marriageId&&x.profileId===single.id);
+    if(!exists)appendObject_(sh,MARRIAGE_SETTLEMENT_HEADERS,{settlementId:'BFX-'+marriageId,timestamp:new Date(),marriageId:marriageId,profileId:single.id,side:isFemaleProfile_(single)?'bride':'groom',branchId:owner,bfxAmount:isHeadOffice?0:commission,status:isHeadOffice||commission<=0?'not_applicable':'pending',paidAmount:0,balance:isHeadOffice?0:commission,agreementAmount:agreementAmount,commissionRate:cfg.marriageFixPercent});
+    return result;
+  }
   if(partnerId===String(d.id)) throw new Error('A profile cannot be matched with itself.');
   const profiles=readSheet_(PROFILE_SHEET,PROFILE_HEADERS), a=profiles.find(p=>p.id===d.id), b=profiles.find(p=>p.id===partnerId);
   if(!a||!b) throw new Error('Both marriage profiles must exist.');
@@ -1604,7 +1661,7 @@ function franchiseCompleteMarriage_(d,s) {
   const marriageId='MAR-'+[a.id,b.id].sort().join('-');
   [a,b].forEach(p=>{const pf=findById_(getSheet_(PROFILE_SHEET,PROFILE_HEADERS),p.id);setCellByHeader_(getSheet_(PROFILE_SHEET,PROFILE_HEADERS),pf.row,PROFILE_HEADERS,'marriageStatus','completed');setCellByHeader_(getSheet_(PROFILE_SHEET,PROFILE_HEADERS),pf.row,PROFILE_HEADERS,'marriageDate',d.marriageDate||new Date());setCellByHeader_(getSheet_(PROFILE_SHEET,PROFILE_HEADERS),pf.row,PROFILE_HEADERS,'marriedWithProfileId',p.id===a.id?b.id:a.id);});
   const sh=getSheet_(MARRIAGE_SETTLEMENT_SHEET,MARRIAGE_SETTLEMENT_HEADERS), existing=readSheet_(MARRIAGE_SETTLEMENT_SHEET,MARRIAGE_SETTLEMENT_HEADERS).filter(x=>x.marriageId===marriageId);
-  [ {p:a,side:isFemaleProfile_(a)?'bride':'groom'},{p:b,side:isFemaleProfile_(b)?'bride':'groom'} ].forEach(x=>{if(existing.some(e=>e.profileId===x.p.id))return;const owner=x.p.branchId||'BB-HO-001',isHeadOffice=owner==='BB-HO-001';appendObject_(sh,MARRIAGE_SETTLEMENT_HEADERS,{settlementId:'BFX-'+marriageId+'-'+x.side,marriageId:marriageId,timestamp:new Date(),profileId:x.p.id,side:x.side,branchId:owner,bfxAmount:isHeadOffice?0:DEFAULT_BFX_FEE_PER_SIDE,status:isHeadOffice?'not_applicable':'pending',paidAmount:0,balance:isHeadOffice?0:DEFAULT_BFX_FEE_PER_SIDE});});
+  const cfg=getFranchiseSettings_(); [ {p:a,side:isFemaleProfile_(a)?'bride':'groom'},{p:b,side:isFemaleProfile_(b)?'bride':'groom'} ].forEach(x=>{if(existing.some(e=>e.profileId===x.p.id))return;const owner=x.p.branchId||'BB-HO-001',isHeadOffice=owner==='BB-HO-001',agreementAmount=Math.max(0,Number(x.p.agreementAmount||x.p.marriageFee||0)),commission=Math.round(agreementAmount*cfg.marriageFixPercent/100);appendObject_(sh,MARRIAGE_SETTLEMENT_HEADERS,{settlementId:'BFX-'+marriageId+'-'+x.p.id,marriageId:marriageId,timestamp:new Date(),profileId:x.p.id,side:x.side,branchId:owner,bfxAmount:isHeadOffice?0:commission,status:isHeadOffice?'not_applicable':(commission>0?'pending':'not_applicable'),paidAmount:0,balance:isHeadOffice?0:commission,agreementAmount:agreementAmount,commissionRate:cfg.marriageFixPercent});});
   logActivity_({userId:s.userId,role:s.accountRole,branchId:s.branchId,action:'MARRIAGE_COMPLETE',entityType:'Marriage',entityId:marriageId}); notifyTelegram_('Marriage completed\nMarriage ID: '+marriageId+'\nProfiles: '+a.id+' + '+b.id+'\nBFX settlement records created.');
   return json_({ok:true,marriageId:marriageId,bfxCreated:existing.length===0});
 }
@@ -1670,15 +1727,6 @@ function recordBfxPayment_(d) {
   return json_({ok:true,status:balance===0?'paid':'partial',paidAmount:paid,balance:balance});
 }
 
-function generateMonthlyRentLedger() {
-  setupSheets_(); const branches=readSheet_(BRANCH_SHEET,BRANCH_HEADERS).filter(b=>b.branchId!=='BB-HO-001'&&['active','suspended'].includes(String(b.status||'')));
-  const now=new Date(), period=Utilities.formatDate(now,Session.getScriptTimeZone(),'yyyy-MM'), sh=getSheet_(FRANCHISE_LEDGER_SHEET,FRANCHISE_LEDGER_HEADERS), rows=readSheet_(FRANCHISE_LEDGER_SHEET,FRANCHISE_LEDGER_HEADERS); let created=0;
-  branches.forEach(b=>{if(rows.some(x=>x.branchId===b.branchId&&x.entryType==='MONTHLY_RENT'&&x.period===period))return;const amount=Number(b.monthlyRent||DEFAULT_MONTHLY_BRANCH_FEE),due=new Date(now.getFullYear(),now.getMonth(),5),feeId='FL-'+b.branchId+'-'+period;appendObject_(sh,FRANCHISE_LEDGER_HEADERS,{ledgerId:feeId,timestamp:new Date(),branchId:b.branchId,entryType:'MONTHLY_RENT',period:period,dueDate:due,amount:amount,paidAmount:0,balance:amount,status:'pending',recordedByUserId:'SYSTEM',note:'Monthly branch fee'});applyBranchAdvanceCredits_(b.branchId,feeId,amount);recalculateBranchBalance_(b.branchId);created++;});
-  if(created)notifyTelegram_('Monthly branch fees generated\nPeriod: '+period+'\nNew fee entries: '+created);
-  return 'Monthly rent ledger generated for '+period+'. New entries: '+created;
-}
-
-
 
 function getApprovedContact_(d) {
   const s=requireSession_(d.token); if(!['super_admin','branch_manager'].includes(s.accountRole)) throw new Error('Manager permission required.');
@@ -1716,6 +1764,8 @@ function sendFranchiseDueWarnings() {
 function deleteProfile_(data) {
   const session=requireSession_(data.token); const sheet=getSheet_(PROFILE_SHEET,PROFILE_HEADERS); const found=findById_(sheet,data.id);
   if(!['super_admin','branch_manager'].includes(session.accountRole)) throw new Error('Only authorized managers can archive profiles.');
+  if(session.accountRole==='super_admin'&&!['head_office','super_admin'].includes(session.workspace)) throw new Error('Select a workspace first.');
+  if(session.accountRole==='super_admin'&&session.workspace==='head_office'&&found.item.branchId!=='BB-HO-001') throw new Error('Head Office workspace can archive only Head Office profiles.');
   if(session.accountRole==='branch_manager'&&found.item.branchId!==session.branchId) throw new Error('You can archive only your own branch profiles.');
   setCellByHeader_(sheet,found.row,PROFILE_HEADERS,'status','archived'); setCellByHeader_(sheet,found.row,PROFILE_HEADERS,'archivedAt',new Date()); setCellByHeader_(sheet,found.row,PROFILE_HEADERS,'archivedBy',session.userId||session.name); setCellByHeader_(sheet,found.row,PROFILE_HEADERS,'publicVisibility','false'); logActivity_({userId:session.userId,role:session.accountRole,branchId:found.item.branchId,action:'ARCHIVE_PROFILE',entityType:'Profile',entityId:data.id}); return json_({ok:true,message:'Profile archived. Data retained.'});
 }
@@ -1821,11 +1871,12 @@ function syncAgentLogin_(agent,user,password,token,agentSheet,agentRow) {
 
 // ---------------- Multi-branch collaboration + owner notifications ----------------
 function notifyTelegram_(message) {
-  if (!TELEGRAM_BOT_TOKEN || !TELEGRAM_CHAT_ID) return false;
+  const props=PropertiesService.getScriptProperties(), bot=String(props.getProperty('BB_TELEGRAM_BOT_TOKEN')||TELEGRAM_BOT_TOKEN||'').trim(), chat=String(props.getProperty('BB_TELEGRAM_CHAT_ID')||TELEGRAM_CHAT_ID||'').trim();
+  if (!bot || !chat) return false;
   try {
-    UrlFetchApp.fetch('https://api.telegram.org/bot'+TELEGRAM_BOT_TOKEN+'/sendMessage', {
+    UrlFetchApp.fetch('https://api.telegram.org/bot'+bot+'/sendMessage', {
       method:'post', contentType:'application/json', muteHttpExceptions:true,
-      payload:JSON.stringify({chat_id:TELEGRAM_CHAT_ID,text:String(message||'').slice(0,3900)})
+      payload:JSON.stringify({chat_id:chat,text:String(message||'').slice(0,3900)})
     });
     return true;
   } catch (e) { console.error('Telegram notification failed: '+e.message); return false; }
@@ -1939,19 +1990,19 @@ function reviewFranchiseApplication_(d) {
 }
 
 function generateMonthlyBranchFees_(d) {
-  const s=requireSession_(d.token);
-  if(s.accountRole!=='super_admin') throw new Error('Only Super Admin can generate monthly fees.');
-  requireSuperAdminWorkspace_(s);
+  const s=requireSession_(d.token); if(s.accountRole!=='super_admin') throw new Error('Only Super Admin can generate monthly fees.'); requireSuperAdminWorkspace_(s);
   const period=String(d.period||Utilities.formatDate(new Date(),Session.getScriptTimeZone(),'yyyy-MM')).trim();
   if(!/^\d{4}-\d{2}$/.test(period)) throw new Error('Period must be YYYY-MM.');
-  const branches=readSheet_(BRANCH_SHEET,BRANCH_HEADERS).filter(b=>b.branchId!=='BB-HO-001'&&['active','suspended'].includes(String(b.status||'')));
-  const ledger=readSheet_(FRANCHISE_LEDGER_SHEET,FRANCHISE_LEDGER_HEADERS), sh=getSheet_(FRANCHISE_LEDGER_SHEET,FRANCHISE_LEDGER_HEADERS); let created=0;
-  branches.forEach(b=>{
-    if(ledger.some(x=>x.branchId===b.branchId&&x.entryType==='MONTHLY_RENT'&&x.period===period)) return;
-    const amount=Number(b.monthlyRent||DEFAULT_MONTHLY_BRANCH_FEE);
-    const feeId='FL-MONTH-'+b.branchId+'-'+period; appendObject_(sh,FRANCHISE_LEDGER_HEADERS,{ledgerId:feeId,timestamp:new Date(),branchId:b.branchId,entryType:'MONTHLY_RENT',period:period,dueDate:period+'-01',amount:amount,paidAmount:0,balance:amount,status:'pending',recordedByUserId:s.userId,note:'Monthly branch fee'});
-    applyBranchAdvanceCredits_(b.branchId,feeId,amount); recalculateBranchBalance_(b.branchId); created++;
-  });
+  const created=generateMonthlyBranchFeesForPeriod_(period,s.userId||'SYSTEM');
   logActivity_({userId:s.userId,role:s.accountRole,branchId:'',action:'MONTHLY_BRANCH_FEES_GENERATED',entityType:'FranchiseLedger',entityId:period,details:'Created '+created});
-  if(created) notifyTelegram_('Monthly branch fees generated\nPeriod: '+period+'\nNew fee entries: '+created); return json_({ok:true,period:period,created:created});
+  return json_({ok:true,period:period,created:created});
+}
+function generateMonthlyBranchFeesForPeriod_(period,actor) {
+  const cfg=getFranchiseSettings_(),branches=readSheet_(BRANCH_SHEET,BRANCH_HEADERS).filter(b=>b.branchId!=='BB-HO-001'&&['active','suspended'].includes(String(b.status||'')));
+  const ledger=readSheet_(FRANCHISE_LEDGER_SHEET,FRANCHISE_LEDGER_HEADERS),sh=getSheet_(FRANCHISE_LEDGER_SHEET,FRANCHISE_LEDGER_HEADERS);let created=0;
+  branches.forEach(b=>{if(ledger.some(x=>x.branchId===b.branchId&&x.entryType==='MONTHLY_RENT'&&x.period===period))return;const amount=Number(b.monthlyRent==null||b.monthlyRent===''?cfg.monthlyBranchFee:b.monthlyRent);const feeId='FL-MONTH-'+b.branchId+'-'+period;appendObject_(sh,FRANCHISE_LEDGER_HEADERS,{ledgerId:feeId,timestamp:new Date(),branchId:b.branchId,entryType:'MONTHLY_RENT',period:period,dueDate:period+'-01',amount:amount,paidAmount:0,balance:amount,status:amount>0?'pending':'paid',recordedByUserId:actor,note:'Monthly branch fee'});if(amount>0)applyBranchAdvanceCredits_(b.branchId,feeId,amount);recalculateBranchBalance_(b.branchId);created++;});
+  if(created)notifyTelegram_('Monthly branch fees generated\nPeriod: '+period+'\nNew fee entries: '+created);return created;
+}
+function generateMonthlyRentLedger() {
+  setupSheets_();const period=Utilities.formatDate(new Date(),Session.getScriptTimeZone(),'yyyy-MM');return 'Monthly branch fee generation completed for '+period+'. New entries: '+generateMonthlyBranchFeesForPeriod_(period,'SYSTEM');
 }
