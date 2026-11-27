@@ -698,12 +698,9 @@ function renderTabs() {
       state.activeTab = key;
       if (key.startsWith("sa-") || key === "headOfficeStaff") {
         state.superAdminView = key;
-        renderTabs();
-        renderFranchisePanel();
-      } else {
-        renderTabs();
-        renderDashboard();
       }
+      renderTabs();
+      renderDashboard();
     });
     tabs.appendChild(button);
   });
@@ -728,6 +725,18 @@ function renderDashboard() {
     return;
   }
   const isOverview = isAdmin && state.activeTab === "overview";
+  const isHeadOfficeStaffView = state.session.accountRole === "super_admin" &&
+    state.session.workspace === "head_office" && state.activeTab === "headOfficeStaff";
+
+  if (isHeadOfficeStaffView) {
+    $("#dashboardOverview")?.classList.add("hidden");
+    $("#dashboardTablePanel")?.classList.add("hidden");
+    $("#agentDashStats")?.classList.add("hidden");
+    $("#crossBranchPanel")?.classList.add("hidden");
+    $("#franchisePanel")?.classList.remove("hidden");
+    renderFranchisePanel();
+    return;
+  }
 
   $("#dashTotal").textContent = activeProfiles.length;
   $("#dashPending").textContent = activeProfiles.filter((profile) => profile.status === "pending").length;
@@ -1509,11 +1518,18 @@ function renderProfileTable(list) {
     addAction(actions, state.session.role === "admin" ? "Admin View" : "Agent View", "btn-blue", () => openDetails(profile));
     if (state.session.role === "admin") {
       addAction(actions, profile.status === "verified" ? "Pending" : "Approve", "btn-green", () => setProfileStatus(profile, profile.status === "verified" ? "pending" : "verified"));
-      if (state.session.accountRole === "super_admin" || state.session.accountRole === "branch_manager") {
-        const isPublished = String(profile.publicVisibility || "").toLowerCase() === "true" || !String(profile.publicVisibility || "").trim();
-        addAction(actions, isPublished ? "Unpublish" : "Publish", "btn-gold", () => setPublicVisibility(profile, !isPublished));
-      }
       addAction(actions, "Delete", "btn-danger", () => deleteProfile(profile));
+    }
+    if (["super_admin", "branch_manager"].includes(state.session.accountRole) &&
+        String(profile.status || "").toLowerCase() === "verified") {
+      const visibility = String(profile.publicVisibility ?? "").trim().toLowerCase();
+      const isPublished = visibility === "true" || visibility === "1" || visibility === "yes" || visibility === "published";
+      addAction(actions, isPublished ? "Unpublish" : "Publish", "btn-gold", async () => {
+        const button = [...actions.querySelectorAll("button")].find(el =>
+          el.textContent.trim() === (isPublished ? "Unpublish" : "Publish"));
+        if (button) { button.disabled = true; button.textContent = "Updating…"; }
+        await setPublicVisibility(profile, !isPublished);
+      });
     }
     body.appendChild(tr);
   });
@@ -2628,13 +2644,20 @@ async function submitProfile(event) {
 
 async function setPublicVisibility(profile, visible) {
   try {
-    const result = await api("setPublicVisibility", { token: state.session.token, id: profile.id, visible: visible === true ? "true" : "false" });
+    const result = await api("setPublicVisibility", {
+      token: state.session.token,
+      id: String(profile.id || "").trim(),
+      visible: visible === true ? "true" : "false"
+    });
     if (!result.ok) throw new Error(result.error || "Could not update public visibility");
-    profile.publicVisibility = String(result.publicVisibility ?? visible);
+    profile.publicVisibility = String(result.publicVisibility ?? (visible ? "true" : "false"));
     toast(visible ? "Profile published on the public website." : "Profile hidden from the public website.");
     await loadDashboardData();
     await loadPublicData();
-  } catch (error) { toast(error.message, "error"); }
+  } catch (error) {
+    toast(error.message || "Public visibility update failed", "error");
+    await loadDashboardData();
+  }
 }
 
 async function setProfileStatus(profile, status) {

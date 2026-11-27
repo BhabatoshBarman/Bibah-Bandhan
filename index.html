@@ -6582,6 +6582,39 @@ button:disabled{opacity:.72;cursor:wait}
 .bb-footer-loading{display:flex;align-items:center;gap:10px;color:#cbb9b7;font-size:.85rem}
 @media(max-width:760px){.bb-footer-network{padding:19px 15px}.bb-footer-network-head{align-items:stretch;flex-direction:column}.bb-footer-select-wrap{min-width:0}.bb-footer-detail-grid{grid-template-columns:1fr 1fr}.footer-grid{grid-template-columns:1fr 1fr!important}}
 @media(max-width:460px){.bb-footer-detail-grid{grid-template-columns:1fr}.footer-grid{grid-template-columns:1fr!important}}
+
+/* Bibah Bandhan: lightweight interface motion polish */
+@keyframes bbPanelEnter {
+  from { opacity: 0; transform: translateY(7px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes bbSoftPop {
+  0% { opacity: 0; transform: scale(.985); }
+  100% { opacity: 1; transform: scale(1); }
+}
+.admin-nav-item, .btn, .bb-footer-apply-button {
+  transition: transform .16s ease, box-shadow .18s ease, background-color .18s ease, border-color .18s ease;
+}
+.admin-nav-item:active, .btn:active, .bb-footer-apply-button:active {
+  transform: translateY(1px) scale(.985);
+}
+#franchisePanel > .panel, .sa-card, .sa-metric, .bb-all-profile-card {
+  animation: bbPanelEnter .24s ease both;
+}
+#receiptPrintArea { animation: bbSoftPop .2s ease both; }
+@media (hover:hover) {
+  .sa-card, .sa-metric, .bb-all-profile-card {
+    transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
+  }
+  .sa-card:hover, .sa-metric:hover, .bb-all-profile-card:hover { transform: translateY(-2px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .admin-nav-item, .btn, .bb-footer-apply-button, .sa-card, .sa-metric,
+  .bb-all-profile-card, #franchisePanel > .panel, #receiptPrintArea {
+    animation: none !important; transition: none !important; transform: none !important;
+  }
+}
+
 </style>
 
 </body>
