@@ -2,12 +2,12 @@
 const SPREADSHEET_ID = '1SOnwBJ_KxTCvc8PAE2q_TDnC_2B16SeLub6F_DQgZVA';
 const PROFILE_FOLDER_ID = '18XtSpxiZKx7NQZRnkY3PpwPI56tQcM46';
 // No production password is stored in source. Run createInitialSuperAdmin() once after editing its setup values below.
-const INITIAL_SUPER_ADMIN_USERNAME = 'CHANGE_THIS_USERNAME';
-const INITIAL_SUPER_ADMIN_EMAIL = 'CHANGE_THIS_EMAIL@example.com';
-const INITIAL_SUPER_ADMIN_PASSWORD = 'CHANGE_THIS_TO_A_UNIQUE_16_CHAR_PASSWORD';
+const INITIAL_SUPER_ADMIN_USERNAME = 'BHABATOSHB';
+const INITIAL_SUPER_ADMIN_EMAIL = 'bhabatosh5590@gmail.com';
+const INITIAL_SUPER_ADMIN_PASSWORD = 'Bhabatosh@572594';
 // Telegram bot token is added by the owner in Apps Script only. Never put it in index.js.
-const TELEGRAM_BOT_TOKEN = ''; // Configure BB_TELEGRAM_BOT_TOKEN in Script Properties.
-const TELEGRAM_CHAT_ID = ''; // Configure BB_TELEGRAM_CHAT_ID in Script Properties.
+const TELEGRAM_BOT_TOKEN = '9236424987:AAG_-6dUUCcBIjltkUVI7c6P6PW0GhCMpQo'; // Configure BB_TELEGRAM_BOT_TOKEN in Script Properties.
+const TELEGRAM_CHAT_ID = '1489781609'; // Configure BB_TELEGRAM_CHAT_ID in Script Properties.
 const DEFAULT_FRANCHISE_FEE = 0;
 const DEFAULT_MONTHLY_BRANCH_FEE = 500;
 const DEFAULT_BFX_COMMISSION_PERCENT = 5;
@@ -1404,18 +1404,77 @@ function requireSuperAdminWorkspace_(s) {
   if(!s || s.accountRole!=='super_admin' || s.workspace!=='super_admin') throw new Error('এই কাজের জন্য Super Admin Panel workspace নির্বাচন করতে হবে।');
 }
 
+const LOGIN_FAILURE_LIMIT_ = 3; // Three incorrect attempts are allowed; the fourth failed attempt locks login.
+const LOGIN_LOCKOUT_HOURS_ = 24;
+
+function loginAttemptKey_(identity) {
+  return 'BB_LOGIN_ATTEMPT_' + hash_(String(identity || '').trim().toLowerCase());
+}
+
+function getLoginLockout_(identity) {
+  const props = PropertiesService.getScriptProperties();
+  const key = loginAttemptKey_(identity);
+  const raw = props.getProperty(key);
+  if (!raw) return { locked: false, count: 0 };
+  let record;
+  try { record = JSON.parse(raw); } catch (err) { props.deleteProperty(key); return { locked: false, count: 0 }; }
+  const now = Date.now();
+  if (record.lockUntil && Number(record.lockUntil) > now) return { locked: true, count: Number(record.count || 0), lockUntil: Number(record.lockUntil) };
+  if (record.lockUntil && Number(record.lockUntil) <= now) { props.deleteProperty(key); return { locked: false, count: 0 }; }
+  return { locked: false, count: Number(record.count || 0) };
+}
+
+function recordFailedLogin_(identity) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const props = PropertiesService.getScriptProperties();
+    const key = loginAttemptKey_(identity);
+    let record = {};
+    try { record = JSON.parse(props.getProperty(key) || '{}'); } catch (err) { record = {}; }
+    const now = Date.now();
+    if (record.lockUntil && Number(record.lockUntil) > now) return { locked: true, count: Number(record.count || 0), lockUntil: Number(record.lockUntil) };
+    let count = Number(record.count || 0) + 1;
+    let lockUntil = 0;
+    if (count > LOGIN_FAILURE_LIMIT_) lockUntil = now + LOGIN_LOCKOUT_HOURS_ * 60 * 60 * 1000;
+    props.setProperty(key, JSON.stringify({ count: count, lockUntil: lockUntil }));
+    return { locked: lockUntil > now, count: count, lockUntil: lockUntil };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function clearLoginAttempts_(identity) {
+  PropertiesService.getScriptProperties().deleteProperty(loginAttemptKey_(identity));
+}
+
+function loginLockMessage_(record) {
+  const remainingHours = Math.max(1, Math.ceil((Number(record.lockUntil || 0) - Date.now()) / 3600000));
+  return 'নিরাপত্তার কারণে এই Login ID সাময়িকভাবে বন্ধ করা হয়েছে। ২৪ ঘণ্টা পরে আবার চেষ্টা করুন। জরুরি প্রয়োজনে Contact Super Admin. (আনুমানিক বাকি সময়: ' + remainingHours + ' ঘণ্টা)';
+}
+
 function franchiseLogin_(data) {
   const username=String(data.username||'').trim().toLowerCase(); const password=String(data.password||'');
   if(!username || !password) return json_({ok:false,error:'Username / Phone / Email এবং Password দিন।'});
   const users=readSheet_(USER_SHEET,USER_HEADERS); const matches=users.filter(u=>[u.username,u.email,u.phone].some(v=>String(v||'').trim().toLowerCase()===username));
+  const attemptIdentity = matches.length === 1 ? 'USER:' + String(matches[0].userId || '') : 'LOGIN:' + username;
+  const lockStatus = getLoginLockout_(attemptIdentity);
+  if (lockStatus.locked) return json_({ok:false,error:loginLockMessage_(lockStatus)});
   // Role is determined securely from the matched account; no public role selector is required.
-  if(matches.length!==1) return json_({ok:false,error:matches.length>1?'এই Login ID একাধিক অ্যাকাউন্টে আছে। অনুগ্রহ করে আলাদা Email বা Username ব্যবহার করুন।':'Login details are incorrect or the account is not active.'});
+  if(matches.length!==1) {
+    const failed = recordFailedLogin_(attemptIdentity);
+    return json_({ok:false,error:failed.locked ? loginLockMessage_(failed) : (matches.length>1?'এই Login ID একাধিক অ্যাকাউন্টে আছে। অনুগ্রহ করে আলাদা Email বা Username ব্যবহার করুন।':'Login details are incorrect or the account is not active. ভুল চেষ্টা বাকি: ' + Math.max(0, LOGIN_FAILURE_LIMIT_ + 1 - failed.count))});
+  }
   const user=matches[0];
   if(user.status!=='active') return json_({ok:false,error:'এই অ্যাকাউন্টটি সক্রিয় নয়। Branch Manager বা Super Admin-এর সঙ্গে যোগাযোগ করুন।'});
   let valid=false;
   if(user.passwordScheme==='LEGACY-SHA256') { valid=user.passwordHash===hash_(password); if(valid){const salt=Utilities.getUuid().replace(/-/g,'');const f=findByKey_(getSheet_(USER_SHEET,USER_HEADERS),'userId',user.userId);setCellByHeader_(getSheet_(USER_SHEET,USER_HEADERS),f.row,USER_HEADERS,'passwordSalt',salt);setCellByHeader_(getSheet_(USER_SHEET,USER_HEADERS),f.row,USER_HEADERS,'passwordHash',securePasswordHash_(password,salt));setCellByHeader_(getSheet_(USER_SHEET,USER_HEADERS),f.row,USER_HEADERS,'passwordScheme','BB-SHA256-ITER');} }
   else valid=user.passwordHash===securePasswordHash_(password,user.passwordSalt||'');
-  if(!valid) return json_({ok:false,error:'Invalid username or password.'});
+  if(!valid) {
+    const failed = recordFailedLogin_(attemptIdentity);
+    return json_({ok:false,error:failed.locked ? loginLockMessage_(failed) : 'Invalid username or password. ভুল চেষ্টা বাকি: ' + Math.max(0, LOGIN_FAILURE_LIMIT_ + 1 - failed.count)});
+  }
+  clearLoginAttempts_(attemptIdentity);
   if(user.role==='super_admin') user.branchId='BB-HO-001';
   const branch=readSheet_(BRANCH_SHEET,BRANCH_HEADERS).find(b=>b.branchId===user.branchId);
   if(user.role!=='super_admin' && (!branch || branch.status!=='active')) return json_({ok:false,error:'Your branch is suspended or inactive. Contact Super Admin.'});
@@ -1733,7 +1792,7 @@ function getApprovedContact_(d) {
   const r=readSheet_(ACCESS_REQUEST_SHEET,ACCESS_REQUEST_HEADERS).find(x=>x.requestId===d.requestId); if(!r||r.status!=='approved'||r.clientConsent!=='approved') throw new Error('Contact details are not approved for sharing.');
   if(s.accountRole!=='super_admin'&&r.requestingBranchId!==s.branchId) throw new Error('This request belongs to another branch.');
   const p=readSheet_(PROFILE_SHEET,PROFILE_HEADERS).find(x=>x.id===r.profileId); if(!p) throw new Error('Profile not found.');
-  return json_({ok:true,contact:{id:p.id,fullName:p.fullName,phone:p.phone,whatsapp:p.whatsapp,email:p.email,branchId:p.branchId}});
+  return json_({ok:true,contact:{id:p.id,fullName:p.fullName,phone:p.phone,email:p.email,branchId:p.branchId}});
 }
 
 
@@ -1945,7 +2004,7 @@ function getBranchRequestProfile_(d) {
   if(!['accepted','connected'].includes(String(r.status||''))) throw new Error('The profile owner branch has not accepted this request.');
   const p=readSheet_(PROFILE_SHEET,PROFILE_HEADERS).find(x=>x.id===r.profileId); if(!p) throw new Error('Profile not found.');
   const result={id:p.id,displayName:publicProfile_(p,{}).fullName,gender:p.gender,age:p.age,height:p.height,education:p.education,occupation:p.occupation,district:p.district,maritalStatus:p.maritalStatus,branchId:p.branchId};
-  if(r.clientConsent==='approved' && r.phoneVisibility==='visible') { result.phone=p.phone||''; result.whatsapp=p.whatsapp||''; result.contactShared=true; } else result.contactShared=false;
+  if(r.clientConsent==='approved' && r.phoneVisibility==='visible') { result.phone=p.phone||''; result.contactShared=true; } else result.contactShared=false;
   return json_({ok:true,profile:result,clientConsent:r.clientConsent||'pending'});
 }
 

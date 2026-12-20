@@ -1,4 +1,4 @@
-const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzYQXJ2v7yE2K6BtlABpfq2sdQh7QqrsfKwMlkW_eC4KQTsq5CLoNJGT60DzVRb99GY/exec"; // Deploy the new Code.gs, then paste its /exec URL here.
+const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzQ6H3XEitIQtyuYC6CXUarTUDq8VNmqNQ6wrBkDbaZTrUM6Zxaw-GVUM6tpUdoluvF/exec"; // Deploy the new Code.gs, then paste its /exec URL here.
 
 const state = {
   profiles: [],
@@ -19,7 +19,9 @@ const state = {
   dashboardSearch: "",
   croppedPhotoDataUrl: "",
   activeAgentDetail: null,
-  crop: { img: null, imageUrl: "", zoom: 1, minZoom: 1, offsetX: 0, offsetY: 0, dragging: false, startX: 0, startY: 0, baseX: 0, baseY: 0 },
+  crop: { img: null, imageUrl: "", zoom: 1, minZoom: 1, offsetX: 0, offsetY: 0, dragging: false, startX: 0, startY: 0, baseX: 0, baseY: 0, pointers: new Map(), pinchDistance: 0, loadingPromise: Promise.resolve() },
+  showAllProfiles: false,
+  showAllStories: false,
 };
 
 const $ = (selector, root = document) => root.querySelector(selector);
@@ -279,6 +281,16 @@ function bindUi() {
     state.filtered = state.profiles.filter((profile) => profile.status === "verified" && String(profile.marriageStatus || "").toLowerCase() !== "completed");
     renderCards(state.filtered);
   });
+  $("#showAllProfilesBtn")?.addEventListener("click", () => {
+    state.showAllProfiles = !state.showAllProfiles;
+    renderCards(state.filtered);
+    if (!state.showAllProfiles) $("#browse")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  });
+  $("#showAllStoriesBtn")?.addEventListener("click", () => {
+    state.showAllStories = !state.showAllStories;
+    renderStories();
+    if (!state.showAllStories) $("#stories")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  });
 
   $("#loginForm").addEventListener("submit", submitLogin);
   $("#forgotPasswordBtn")?.addEventListener("click", openPasswordReset);
@@ -402,9 +414,18 @@ function renderCards(list) {
   cards.innerHTML = "";
   if (!list.length) {
     cards.innerHTML = emptyMessage("No verified profiles found.");
+    const allButton = $("#showAllProfilesBtn");
+    if (allButton) allButton.hidden = true;
     return;
   }
-  list.slice(0, HOME_PROFILE_LIMIT).forEach((profile) => cards.appendChild(profileCard(profile)));
+  const visibleProfiles = state.showAllProfiles ? list : list.slice(0, HOME_PROFILE_LIMIT);
+  visibleProfiles.forEach((profile) => cards.appendChild(profileCard(profile)));
+  const allButton = $("#showAllProfilesBtn");
+  if (allButton) {
+    allButton.hidden = list.length <= HOME_PROFILE_LIMIT;
+    allButton.textContent = state.showAllProfiles ? "Show Less" : `All Profiles (${list.length})`;
+    allButton.setAttribute("aria-expanded", state.showAllProfiles ? "true" : "false");
+  }
 }
 
 function profileCard(profile) {
@@ -814,7 +835,7 @@ async function renderCrossBranchPanel(){
  form?.addEventListener("submit",async e=>{e.preventDefault();const d=Object.fromEntries(new FormData(form).entries());const r=await api("crossBranchSearch",{token:state.session.token,...d});if(!r.ok)return toast(r.error);const select=$("#crossBranchSelect");if(select&&select.options.length===1)select.innerHTML='<option value="">All other branches</option>'+(r.branches||[]).map(b=>`<option value="${escapeAttr(b.branchId)}">${escapeHtml(b.branchName||b.branchId)}</option>`).join("");const box=$("#crossBranchResults");box.innerHTML=(r.profiles||[]).map(p=>`<article class="profile-card" style="padding:12px;margin:8px 0;display:flex;gap:12px;align-items:center"><div style="min-width:70px">${p.photo?`<img src="${escapeAttr(photoUrl(p.photo))}" style="width:68px;height:84px;object-fit:cover;border-radius:8px">`:''}</div><div style="flex:1"><strong>${escapeHtml(p.fullName||"")}</strong><div>${escapeHtml(p.id||"")} · ${escapeHtml(p.age||"")} · ${escapeHtml(p.height||"")}</div><div>${escapeHtml(p.education||"")} · ${escapeHtml(p.occupation||"")}</div><div>${escapeHtml(p.district||"")} · ${escapeHtml(p.branchName||"")}</div><button class="btn btn-soft" data-branch-request="${escapeAttr(p.id)}">Send Branch Request</button></div></article>`).join("")||"No matching verified profiles.";$$('[data-branch-request]',box).forEach(b=>b.addEventListener("click",async()=>{const form=await bbModal({title:'Branch Profile Request',message:'প্রোফাইলের মালিক ব্রাঞ্চের কাছে অনুরোধ পাঠান।',fields:[{name:'note',label:'Request Note (optional)'}],confirmText:'Send Request'});if(!form)return;const note=form.note||'';const x=await api("createBranchRequest",{token:state.session.token,profileId:b.dataset.branchRequest,note});if(!x.ok)return toast(x.error);toast("Request sent to profile owner branch.");loadBranchRequests();}));});
  await loadBranchRequests();
 }
-async function loadBranchRequests(){const r=await api("listBranchRequests",{token:state.session.token});if(!r.ok)return toast(r.error);const box=$("#branchRequestList");if(!box)return;box.innerHTML=`<table><thead><tr><th>Profile</th><th>From</th><th>To</th><th>Requested By</th><th>Status</th><th>Action</th></tr></thead><tbody>${(r.requests||[]).map(x=>{const incoming=x.profileBranchId===state.session.branchId;return `<tr><td>${escapeHtml(x.profileId||"")}</td><td>${escapeHtml(x.fromBranchName||"")}</td><td>${escapeHtml(x.toBranchName||"")}</td><td>${escapeHtml(x.requestedByName||"")}</td><td>${escapeHtml(x.status||"")} · Consent: ${escapeHtml(x.clientConsent||"pending")}</td><td>${incoming&&x.status==="pending"?`<button class="btn btn-soft" data-branch-decision="${escapeAttr(x.requestId)}" data-status="accepted">Accept</button> <button class="btn btn-soft" data-branch-decision="${escapeAttr(x.requestId)}" data-status="rejected">Reject</button>`:(incoming&&x.status==="accepted"&&x.clientConsent!=="approved"?`<button class="btn btn-soft" data-branch-consent="${escapeAttr(x.requestId)}">Confirm Client Consent</button>`:(!incoming&&["accepted","connected"].includes(x.status)?`<button class="btn btn-soft" data-branch-view="${escapeAttr(x.requestId)}">View Shared Details</button>`:"—"))}</td></tr>`}).join("")||`<tr><td colspan="6">No branch requests.</td></tr>`}</tbody></table>`;$$('[data-branch-decision]',box).forEach(b=>b.addEventListener("click",async()=>{const x=await api("decideBranchRequest",{token:state.session.token,requestId:b.dataset.branchDecision,status:b.dataset.status});if(!x.ok)return toast(x.error);loadBranchRequests();}));$$('[data-branch-consent]',box).forEach(b=>b.addEventListener("click",async()=>{const consent=await bbModal({title:'Client Consent Confirmation',message:'ক্লায়েন্ট/পরিবার কি তথ্য শেয়ার করার সম্মতি দিয়েছেন?',fields:[{name:'phoneVisibility',label:'Phone / WhatsApp sharing',type:'select',options:[{value:'hidden',label:'শুধু প্রোফাইল তথ্য'},{value:'visible',label:'ফোন ও WhatsApp-সহ'}]}],confirmText:'Confirm Consent'});if(!consent)return;const x=await api("decideBranchRequest",{token:state.session.token,requestId:b.dataset.branchConsent,status:"accepted",clientConsent:"approved",phoneVisibility:consent.phoneVisibility});if(!x.ok)return toast(x.error);loadBranchRequests();}));$$('[data-branch-view]',box).forEach(b=>b.addEventListener("click",async()=>{const x=await api("getBranchRequestProfile",{token:state.session.token,requestId:b.dataset.branchView});if(!x.ok)return toast(x.error);const p=x.profile||{};const details=await bbModal({title:'Shared Client Details',message:`Profile: ${p.displayName||p.id}\nID: ${p.id}\nAge: ${p.age||''}\nEducation: ${p.education||''}\nOccupation: ${p.occupation||''}\nDistrict: ${p.district||''}\nPhone: ${p.phone||'Not shared'}\nWhatsApp: ${p.whatsapp||'Not shared'}`,confirmText:'Mark Connected'});if(details){const done=await api("markBranchRequestConnected",{token:state.session.token,requestId:b.dataset.branchView});if(!done.ok)return toast(done.error);loadBranchRequests();}}));}
+async function loadBranchRequests(){const r=await api("listBranchRequests",{token:state.session.token});if(!r.ok)return toast(r.error);const box=$("#branchRequestList");if(!box)return;box.innerHTML=`<table><thead><tr><th>Profile</th><th>From</th><th>To</th><th>Requested By</th><th>Status</th><th>Action</th></tr></thead><tbody>${(r.requests||[]).map(x=>{const incoming=x.profileBranchId===state.session.branchId;return `<tr><td>${escapeHtml(x.profileId||"")}</td><td>${escapeHtml(x.fromBranchName||"")}</td><td>${escapeHtml(x.toBranchName||"")}</td><td>${escapeHtml(x.requestedByName||"")}</td><td>${escapeHtml(x.status||"")} · Consent: ${escapeHtml(x.clientConsent||"pending")}</td><td>${incoming&&x.status==="pending"?`<button class="btn btn-soft" data-branch-decision="${escapeAttr(x.requestId)}" data-status="accepted">Accept</button> <button class="btn btn-soft" data-branch-decision="${escapeAttr(x.requestId)}" data-status="rejected">Reject</button>`:(incoming&&x.status==="accepted"&&x.clientConsent!=="approved"?`<button class="btn btn-soft" data-branch-consent="${escapeAttr(x.requestId)}">Confirm Client Consent</button>`:(!incoming&&["accepted","connected"].includes(x.status)?`<button class="btn btn-soft" data-branch-view="${escapeAttr(x.requestId)}">View Shared Details</button>`:"—"))}</td></tr>`}).join("")||`<tr><td colspan="6">No branch requests.</td></tr>`}</tbody></table>`;$$('[data-branch-decision]',box).forEach(b=>b.addEventListener("click",async()=>{const x=await api("decideBranchRequest",{token:state.session.token,requestId:b.dataset.branchDecision,status:b.dataset.status});if(!x.ok)return toast(x.error);loadBranchRequests();}));$$('[data-branch-consent]',box).forEach(b=>b.addEventListener("click",async()=>{const consent=await bbModal({title:'Client Consent Confirmation',message:'ক্লায়েন্ট/পরিবার কি তথ্য শেয়ার করার সম্মতি দিয়েছেন?',fields:[{name:'phoneVisibility',label:'Phone / WhatsApp sharing',type:'select',options:[{value:'hidden',label:'শুধু প্রোফাইল তথ্য'},{value:'visible',label:'ফোন ও WhatsApp-সহ'}]}],confirmText:'Confirm Consent'});if(!consent)return;const x=await api("decideBranchRequest",{token:state.session.token,requestId:b.dataset.branchConsent,status:"accepted",clientConsent:"approved",phoneVisibility:consent.phoneVisibility});if(!x.ok)return toast(x.error);loadBranchRequests();}));$$('[data-branch-view]',box).forEach(b=>b.addEventListener("click",async()=>{const x=await api("getBranchRequestProfile",{token:state.session.token,requestId:b.dataset.branchView});if(!x.ok)return toast(x.error);const p=x.profile||{};const details=await bbModal({title:'Shared Client Details',message:`Profile: ${p.displayName||p.id}\nID: ${p.id}\nAge: ${p.age||''}\nEducation: ${p.education||''}\nOccupation: ${p.occupation||''}\nDistrict: ${p.district||''}\nPhone: ${p.phone||'Not shared'}`,confirmText:'Mark Connected'});if(details){const done=await api("markBranchRequestConnected",{token:state.session.token,requestId:b.dataset.branchView});if(!done.ok)return toast(done.error);loadBranchRequests();}}));}
 async function loadAccessRequests(){return loadBranchRequests();}
 
 async function renderFranchisePanel() {
@@ -991,7 +1012,8 @@ async function renderFranchisePanel() {
           await load(Object.fromEntries(new FormData($("#saAllProfilesForm")).entries()));
         }catch(err){toast(err.message,"error");b.disabled=false;b.textContent=shouldPublish?"Publish":"Unpublish";}
       }));
-      $$('[data-all-view]',box).forEach(b=>b.addEventListener("click",()=>{const p=(r.profiles||[]).find(x=>x.id===b.dataset.allView);if(!p)return;const lines=Object.entries(p).filter(([k,v])=>v!==""&&v!=null&&typeof v!=="object"&&!['photo','publicPhoto','document','otherDocuments'].includes(k)).map(([k,v])=>[k,v]);bbShowDetails(p.fullName||'Client Details',lines);}));
+      $$('[data-all-view]',box).forEach(b=>b.addEventListener("click",()=>{const p=(r.profiles||[]).find(x=>x.id===b.dataset.allView);if(!p)return;const lines=Object.entries(p).filter(([k,v])=>v!==""&&v!=null&&typeof v!=="object"&&!['publicPhoto','document','otherDocuments'].includes(k)).map(([k,v])=>[k,v]);bbShowDetails(p.fullName||'Client Details',lines);}));
+      $$('.bb-all-profile-card',box).forEach(card=>card.addEventListener('dblclick',event=>{if(event.target.closest('button,a,input,select,textarea'))return;const id=card.querySelector('[data-all-view]')?.dataset.allView;const p=(r.profiles||[]).find(x=>String(x.id)===String(id));if(!p)return;const lines=Object.entries(p).filter(([k,v])=>v!==""&&v!=null&&typeof v!=="object"&&!['publicPhoto','document','otherDocuments'].includes(k)).map(([k,v])=>[k,v]);bbShowDetails(p.fullName||'Client Details',lines);}));
       $$('[data-all-edit]',box).forEach(b=>b.addEventListener("click",()=>{const p=(r.profiles||[]).find(x=>x.id===b.dataset.allEdit);if(p)openProfileForm(p);}));
       $$('[data-all-verify]',box).forEach(b=>b.addEventListener("click",async()=>{const x=await api("setProfileStatus",{token:state.session.token,id:b.dataset.allVerify,status:"verified"});if(!x.ok)return toast(x.error,"error");toast("Profile verified.");load(Object.fromEntries(new FormData($("#saAllProfilesForm")).entries()));}));
       $$('[data-all-archive]',box).forEach(b=>b.addEventListener("click",async()=>{const x=await api("deleteProfile",{token:state.session.token,id:b.dataset.allArchive});if(!x.ok)return toast(x.error,"error");toast("Profile archived.");load(Object.fromEntries(new FormData($("#saAllProfilesForm")).entries()));}));
@@ -1007,7 +1029,8 @@ async function renderFranchisePanel() {
 }
 async function loadSuperAdminBranchRequests(){const box=$("#saBranchRequests");if(!box)return;const r=await api("listBranchRequests",{token:state.session.token});if(!r.ok){box.textContent=r.error;return;}box.innerHTML=`<table><thead><tr><th>Profile</th><th>Requesting Branch</th><th>Owner Branch</th><th>Requested By</th><th>Status</th><th>Consent</th><th>Action</th></tr></thead><tbody>${(r.requests||[]).map(x=>`<tr><td>${escapeHtml(x.profileId||"")}</td><td>${escapeHtml(x.fromBranchName||"")}</td><td>${escapeHtml(x.toBranchName||"")}</td><td>${escapeHtml(x.requestedByName||"")}</td><td>${escapeHtml(x.status||"")}</td><td>${escapeHtml(x.clientConsent||"pending")}</td><td>${x.status==="pending"?`<button class="btn btn-soft" data-sa-req="${escapeAttr(x.requestId)}" data-status="accepted">Accept</button> <button class="btn btn-soft" data-sa-req="${escapeAttr(x.requestId)}" data-status="rejected">Reject</button>`:"—"}</td></tr>`).join("")||`<tr><td colspan="7">No branch requests.</td></tr>`}</tbody></table>`;$$('[data-sa-req]',box).forEach(b=>b.addEventListener("click",async()=>{const x=await api("decideBranchRequest",{token:state.session.token,requestId:b.dataset.saReq,status:b.dataset.status});if(!x.ok)return toast(x.error);loadSuperAdminBranchRequests();}));}
 
-async function loadBranchTeam(){const r=await api("getBranchTeam",{token:state.session.token});if(!r.ok)return toast(r.error);state.users=r.users||[];const box=$("#branchTeamList");if(!box)return;box.innerHTML=`<h3>Users</h3><table><thead><tr><th>Name</th><th>Role</th><th>Login</th><th>Status</th><th>Action</th></tr></thead><tbody>${state.users.map(u=>`<tr><td>${escapeHtml(u.name||"")}</td><td>${escapeHtml(u.role||"")}</td><td>${escapeHtml(u.username||"")}</td><td>${escapeHtml(u.status||"")}</td><td>${(u.role==="super_admin"||(state.session.accountRole==="branch_manager"&&u.role==="branch_manager"))?"—":`<button class="btn btn-soft" data-user-id="${escapeAttr(u.userId)}" data-user-status="${u.status==="active"?"suspended":"active"}">${u.status==="active"?"Suspend":"Reactivate"}</button> <button class="btn btn-soft" data-user-reset="${escapeAttr(u.userId)}">Reset Password</button>`}</td></tr>`).join("")}</tbody></table>`;$$('[data-user-id]',box).forEach(btn=>btn.addEventListener("click",async()=>{const x=await api("setUserStatus",{token:state.session.token,userId:btn.dataset.userId,status:btn.dataset.userStatus});if(!x.ok)return toast(x.error);loadBranchTeam();}));$$('[data-user-reset]',box).forEach(btn=>btn.addEventListener("click",async()=>{const form=await bbModal({title:'Reset User Password',message:'কমপক্ষে ১০ অক্ষরের নতুন অস্থায়ী পাসওয়ার্ড দিন।',fields:[{name:'password',label:'New Temporary Password',type:'password',required:true}],confirmText:'Reset Password'});if(!form)return;const next=form.password;if(next.length<10)return toast('Password must be at least 10 characters.');const x=await api("resetUserPassword",{token:state.session.token,userId:btn.dataset.userReset,newPassword:next});if(!x.ok)return toast(x.error);toast("Password reset. User must change it after login.");}));}
+async function loadBranchTeam(){const r=await api("getBranchTeam",{token:state.session.token});if(!r.ok)return toast(r.error);state.users=r.users||[];const box=$("#branchTeamList");if(!box)return;box.innerHTML=`<h3>Users</h3><table><thead><tr><th>Name</th><th>Role</th><th>Login</th><th>Phone</th><th>Status</th><th>Action</th></tr></thead><tbody>${state.users.map(u=>`<tr class="bb-open-on-double-tap" title="বিস্তারিত দেখতে ডাবল-ক্লিক / ডাবল-ট্যাপ করুন"><td><strong>${escapeHtml(u.name||"")}</strong></td><td>${escapeHtml(u.role||"")}</td><td>${escapeHtml(u.username||"")}</td><td>${escapeHtml(u.phone||"")}<div class="bb-inline-contact">${u.phone?`<a class="bb-mini-contact bb-mini-call" href="tel:${escapeAttr(String(u.phone).replace(/[^0-9+]/g,""))}"><i class="fa-solid fa-phone"></i> Call</a>`:""}${u.phone?`<a class="bb-mini-contact bb-mini-wa" href="https://wa.me/${escapeAttr(String(u.phone).replace(/\D/g,"").replace(/^(\d{10})$/, "91$1"))}" target="_blank" rel="noopener"><i class="fa-brands fa-whatsapp"></i> WhatsApp</a>`:""}</div></td><td>${escapeHtml(u.status||"")}</td><td>${(u.role==="super_admin"||(state.session.accountRole==="branch_manager"&&u.role==="branch_manager"))?"—":`<button class="btn btn-soft" data-user-id="${escapeAttr(u.userId)}" data-user-status="${u.status==="active"?"suspended":"active"}">${u.status==="active"?"Suspend":"Reactivate"}</button> <button class="btn btn-soft" data-user-reset="${escapeAttr(u.userId)}">Reset Password</button>`}</td></tr>`).join("")}</tbody></table>`;
+box.querySelectorAll("tbody tr").forEach((tr,index)=>tr.addEventListener("dblclick",event=>{if(event.target.closest("button,a,input,select,textarea"))return;const u=state.users[index];if(!u)return;const items=[["Name",u.name],["Role",u.role],["Username",u.username],["Phone",u.phone],["Email",u.email],["Branch",u.branchName||u.branchId],["Status",u.status],["Created",u.createdAt]];bbShowDetails(u.name||"Staff Details",items);}));$$('[data-user-id]',box).forEach(btn=>btn.addEventListener("click",async()=>{const x=await api("setUserStatus",{token:state.session.token,userId:btn.dataset.userId,status:btn.dataset.userStatus});if(!x.ok)return toast(x.error);loadBranchTeam();}));$$('[data-user-reset]',box).forEach(btn=>btn.addEventListener("click",async()=>{const form=await bbModal({title:'Reset User Password',message:'কমপক্ষে ১০ অক্ষরের নতুন অস্থায়ী পাসওয়ার্ড দিন।',fields:[{name:'password',label:'New Temporary Password',type:'password',required:true}],confirmText:'Reset Password'});if(!form)return;const next=form.password;if(next.length<10)return toast('Password must be at least 10 characters.');const x=await api("resetUserPassword",{token:state.session.token,userId:btn.dataset.userReset,newPassword:next});if(!x.ok)return toast(x.error);toast("Password reset. User must change it after login.");}));}
 async function loadFranchiseOverview(){const r=await api("getFranchiseOverview",{token:state.session.token});if(!r.ok)return toast(r.error);state.franchiseOverview=r;const box=$("#franchiseBranchList");if(!box)return;const rows=r.branches||[];const active=rows.filter(b=>b.status==="active").length;const pending=rows.filter(b=>b.status==="pending").length;const due=rows.reduce((n,b)=>n+Number(b.outstandingAmount||0),0);const bfxDue=(r.settlements||[]).reduce((n,x)=>n+Math.max(0,Number(x.balance??(Number(x.bfxAmount||0)-Number(x.paidAmount||0)))),0);box.innerHTML=`<div class="superadmin-metrics"><div class="superadmin-metric"><span>Total Branches</span><strong>${rows.length}</strong><small>Registered locations</small></div><div class="superadmin-metric"><span>Active Branches</span><strong>${active}</strong><small>Operational</small></div><div class="superadmin-metric"><span>Pending Approval</span><strong>${pending}</strong><small>Awaiting activation</small></div><div class="superadmin-metric"><span>Franchise Due</span><strong>₹${due.toLocaleString("en-IN")}</strong><small>Outstanding balance</small></div><div class="superadmin-metric"><span>BFX Due</span><strong>₹${bfxDue.toLocaleString("en-IN")}</strong><small>Marriage settlements</small></div></div><h3>Branch Network</h3><table><thead><tr><th>Branch</th><th>Code / ID</th><th>Owner / Contact</th><th>Status</th><th>Outstanding</th><th>Actions</th></tr></thead><tbody>${rows.map(b=>`<tr><td><strong>${escapeHtml(b.branchName||"")}</strong><br><small>${escapeHtml(b.city||"")}</small></td><td>${escapeHtml(b.branchCode||"")}<br><small>${escapeHtml(b.branchId||"")}</small></td><td>${escapeHtml(b.ownerName||"—")}<br><small>${escapeHtml(b.ownerPhone||b.phone||"")}</small></td><td>${escapeHtml(b.status||"")}</td><td>₹${Number(b.outstandingAmount||0).toLocaleString("en-IN")}</td><td><button class="btn btn-soft" data-branch-status="${escapeAttr(b.branchId)}" data-status="${b.status==="active"?"suspended":"active"}">${b.status==="active"?"Suspend":"Activate"}</button> <button class="btn btn-soft" data-branch-pay="${escapeAttr(b.branchId)}">Record Payment</button></td></tr>`).join("")}</tbody></table><h3 style="margin-top:18px">BFX Settlements</h3><table><thead><tr><th>Marriage</th><th>Profile</th><th>Side</th><th>Branch</th><th>Fee</th><th>Status</th><th>Action</th></tr></thead><tbody>${(r.settlements||[]).map(x=>`<tr><td>${escapeHtml(x.marriageId||"")}</td><td>${escapeHtml(x.profileId||"")}</td><td>${escapeHtml(x.side||"")}</td><td>${escapeHtml(x.branchId||"")}</td><td>₹${Number(x.bfxAmount||0)}</td><td>${escapeHtml(x.status||"")}</td><td>${x.status==="paid"?"—":`<button class="btn btn-soft" data-bfx-pay="${escapeAttr(x.settlementId)}">Mark Paid</button>`}</td></tr>`).join("")}</tbody></table>`;$$('[data-branch-status]',box).forEach(btn=>btn.addEventListener("click",async()=>{const x=await api("updateBranchStatus",{token:state.session.token,branchId:btn.dataset.branchStatus,status:btn.dataset.status});if(!x.ok)return toast(x.error);loadFranchiseOverview();}));$$('[data-branch-pay]',box).forEach(btn=>btn.addEventListener("click",async()=>{const f=await bbModal({title:'Branch Payment Receive',fields:[{name:'amount',label:'Amount (₹)',type:'number',required:true,min:'0.01',step:'0.01'},{name:'paymentMode',label:'Payment Mode',type:'select',options:[{value:'Cash',label:'Cash'},{value:'UPI',label:'UPI'},{value:'Bank',label:'Bank Transfer'}]}],confirmText:'Save Payment'});if(!f)return;const x=await api("recordFranchisePayment",{token:state.session.token,branchId:btn.dataset.branchPay,amount:Number(f.amount),paymentMode:f.paymentMode});if(!x.ok)return toast(x.error);toast("Payment recorded");loadFranchiseOverview();}));$$('[data-bfx-pay]',box).forEach(btn=>btn.addEventListener("click",async()=>{const row=(r.settlements||[]).find(x=>x.settlementId===btn.dataset.bfxPay);const due=Math.max(0,Number(row?.balance??(Number(row?.bfxAmount||0)-Number(row?.paidAmount||0))));const f=await bbModal({title:'Marriage Fix Commission Payment',message:'এই ক্লায়েন্টের কমিশন বাবদ প্রাপ্ত টাকা লিখুন।',fields:[{name:'amount',label:'Received Amount (₹)',type:'number',required:true,min:'0.01',step:'0.01',value:String(due)},{name:'paymentMode',label:'Payment Mode',type:'select',options:[{value:'Cash',label:'Cash'},{value:'UPI',label:'UPI'},{value:'Bank',label:'Bank Transfer'}]}],confirmText:'Save Payment'});if(!f)return;const x=await api("recordBfxPayment",{token:state.session.token,settlementId:btn.dataset.bfxPay,amount:Number(f.amount),paymentMode:f.paymentMode});if(!x.ok)return toast(x.error);loadFranchiseOverview();}));}
 
 function updateAdminClock() {
@@ -1439,9 +1462,12 @@ function renderStories() {
   cards.innerHTML = "";
   if (!stories.length) {
     cards.innerHTML = `<article class="panel"><h3>Stories coming soon</h3><p class="note">Admin-approved client stories will appear here.</p></article>`;
+    const allButton = $("#showAllStoriesBtn");
+    if (allButton) allButton.hidden = true;
     return;
   }
-  stories.slice(0, 6).forEach((story) => {
+  const visibleStories = state.showAllStories ? stories : stories.slice(0, 6);
+  visibleStories.forEach((story) => {
     const card = document.createElement("article");
     card.className = "profile-card";
     const photo = photoUrl(story.photo);
@@ -1457,6 +1483,12 @@ function renderStories() {
       </div>`;
     cards.appendChild(card);
   });
+  const allButton = $("#showAllStoriesBtn");
+  if (allButton) {
+    allButton.hidden = stories.length <= 6;
+    allButton.textContent = state.showAllStories ? "Show Less" : `All Success Stories (${stories.length})`;
+    allButton.setAttribute("aria-expanded", state.showAllStories ? "true" : "false");
+  }
 }
 
 function renderStoryTable() {
@@ -1493,6 +1525,23 @@ function cleanStories(list) {
     String(story?.story || "").trim()
   );
 }
+
+function renderProfileWhatsappLinks(profile) {
+  const digits = String(profile.phone || "").replace(/\D/g, "");
+  const number = digits.length === 12 && digits.startsWith("91") ? digits.slice(2) : digits;
+  if (!/^[6-9]\d{9}$/.test(number)) return "";
+  const href = `https://wa.me/91${number}`;
+  return `
+    <a class="bb-mini-contact bb-mini-wa"
+       href="${escapeAttr(href)}"
+       target="_blank"
+       rel="noopener noreferrer"
+       title="WhatsApp">
+      <i class="fa-brands fa-whatsapp"></i> WhatsApp
+    </a>
+  `;
+}
+
 function renderProfileTable(list) {
   const allowedIds = new Set(cleanProfiles(list).map((profile) => String(profile.id || "")));
   list = activeClientProfiles().filter((profile) => allowedIds.has(String(profile.id || "")));
@@ -1509,7 +1558,7 @@ function renderProfileTable(list) {
       <td>${escapeHtml(profile.id || "")}</td>
       <td>${photoUrl(profile.photo) ? `<img class="thumb" src="${escapeAttr(photoUrl(profile.photo))}" referrerpolicy="no-referrer" alt="">` : ""}</td>
       <td><strong>${escapeHtml(profile.fullName || "")}</strong><br><span class="note">${escapeHtml(profile.gender || "")}, ${escapeHtml(profile.age || "")}</span></td>
-      <td>${escapeHtml(profile.phone || "")}<br><span class="note">${escapeHtml(profile.email || "")}</span></td>
+      <td>${escapeHtml(profile.phone || "")}<div class="bb-inline-contact">${profile.phone ? `<a class="bb-mini-contact bb-mini-call" href="tel:${escapeAttr(String(profile.phone).replace(/[^0-9+]/g, ""))}" title="Call"><i class="fa-solid fa-phone"></i> Call</a>` : ""}${renderProfileWhatsappLinks(profile)}</div><span class="note">${escapeHtml(profile.email || "")}</span></td>
       <td>${escapeHtml([profile.villageTown || profile.city, profile.district, profile.state].filter(Boolean).join(", "))}</td>
       <td>${statusBadge(profile.status || "pending")}</td>
       <td>${escapeHtml(profile.agentId || "Public")}</td>
@@ -1531,6 +1580,12 @@ function renderProfileTable(list) {
         await setPublicVisibility(profile, !isPublished);
       });
     }
+    tr.classList.add("bb-open-on-double-tap");
+    tr.title = "বিস্তারিত দেখতে ডাবল-ক্লিক / ডাবল-ট্যাপ করুন";
+    tr.addEventListener("dblclick", event => {
+      if (event.target.closest("button,a,input,select,textarea")) return;
+      openDetails(profile);
+    });
     body.appendChild(tr);
   });
 }
@@ -1800,7 +1855,7 @@ function renderAgentTable() {
       <td>${escapeHtml(agent.id || "")}</td>
       <td>${photo ? `<img class="thumb" src="${escapeAttr(photo)}" alt="">` : ""}</td>
       <td><strong>${escapeHtml(agent.name || "")}</strong><br><span class="note">${escapeHtml(agent.email || "")}</span></td>
-      <td>${escapeHtml(agent.phone || "")}</td>
+      <td>${escapeHtml(agent.phone || "")}<div class="bb-inline-contact">${agent.phone ? `<a class="bb-mini-contact bb-mini-call" href="tel:${escapeAttr(String(agent.phone).replace(/[^0-9+]/g, ""))}"><i class="fa-solid fa-phone"></i> Call</a>` : ""}${(agent.whatsapp || agent.phone) ? `<a class="bb-mini-contact bb-mini-wa" href="https://wa.me/${escapeAttr(String(agent.whatsapp || agent.phone).replace(/\D/g, "").replace(/^(\d{10})$/, "91$1"))}" target="_blank" rel="noopener"><i class="fa-brands fa-whatsapp"></i> WhatsApp</a>` : ""}</div></td>
       <td>${escapeHtml(agent.area || "")}</td>
       <td>${escapeHtml(agent.level || "Standard")}</td>
       <td>${statusBadge(agent.status || "active")}</td>
@@ -1812,6 +1867,9 @@ function renderAgentTable() {
     if (agent.status === "pending") addAction(actions, "Approve", "btn-green", () => approveAgent(agent));
     addAction(actions, agent.status === "blocked" ? "Activate" : "Block", "btn-blue", () => toggleAgent(agent));
     addAction(actions, "Delete", "btn-danger", () => deleteAgent(agent));
+    tr.classList.add("bb-open-on-double-tap");
+    tr.title = "বিস্তারিত দেখতে ডাবল-ক্লিক / ডাবল-ট্যাপ করুন";
+    tr.addEventListener("dblclick", event => { if (!event.target.closest("button,a,input,select,textarea")) openAgentDetail(agent); });
     body.appendChild(tr);
   });
 }
@@ -2574,6 +2632,35 @@ function addAction(container, label, className, handler) {
   container.appendChild(button);
 }
 
+function parseProfileContactMeta(value) {
+  const raw = String(value || "").trim();
+  try {
+    const parsed = JSON.parse(raw);
+    if (parsed && parsed.bbContactV1 === true) return {
+      secondaryNumber: String(parsed.secondaryNumber || "").replace(/\D/g, ""),
+      primaryWhatsApp: Boolean(parsed.primaryWhatsApp),
+      secondaryWhatsApp: Boolean(parsed.secondaryWhatsApp)
+    };
+  } catch (_) {}
+  // Legacy plain-number values are treated as the old WhatsApp number.
+  return { secondaryNumber: raw.replace(/\D/g, ""), primaryWhatsApp: false, secondaryWhatsApp: Boolean(raw) };
+}
+function toBengaliDigits(value) { return String(value).replace(/[0-9]/g, d => "০১২৩৪৫৬৭৮৯"[Number(d)]); }
+function fromAnyDigits(value) { return String(value || "").replace(/[০-৯]/g, d => String("০১২৩৪৫৬৭৮৯".indexOf(d))).replace(/[^0-9]/g, ""); }
+function setHeightSelectors(heightValue) {
+  const raw = String(heightValue || "");
+  const nums = raw.match(/[0-9০-৯]+/g) || [];
+  const feet = nums[0] ? Number(fromAnyDigits(nums[0])) : "";
+  const inches = nums[1] ? Number(fromAnyDigits(nums[1])) : "";
+  if ($("#heightFeet")) $("#heightFeet").value = feet >= 3 && feet <= 7 ? String(feet) : "";
+  if ($("#heightInches")) $("#heightInches").value = inches >= 0 && inches <= 11 ? String(inches) : "";
+}
+function buildHeightValue() {
+  const feet = $("#heightFeet")?.value || "";
+  const inches = $("#heightInches")?.value || "";
+  return feet ? `${toBengaliDigits(feet)} ফুট ${toBengaliDigits(inches || "0")} ইঞ্চি` : "";
+}
+
 function openProfileForm(profile = {}) {
   $("#profileModalTitle").textContent = profile.id ? "প্রোফাইল এডিট" : "প্রোফাইল তৈরি";
   const form = $("#profileForm");
@@ -2582,6 +2669,9 @@ function openProfileForm(profile = {}) {
     const input = form.elements[key];
     if (input) input.value = key === "dob" ? formatDate(value) : value || "";
   });
+  setHeightSelectors(profile.height || "");
+  // নতুন ব্যবস্থায় ফোন ও WhatsApp একই profile.phone নম্বর ব্যবহার করে।
+  if (form.elements.phone) form.elements.phone.value = profile.phone || "";
   if ($("#photoFile")) $("#photoFile").value = "";
   clearPhotoCropper();
   if ($("#docFile")) $("#docFile").value = "";
@@ -2607,20 +2697,22 @@ async function submitProfile(event) {
   try {
     const payload = Object.fromEntries(new FormData(form).entries());
     payload.phone = String(payload.phone || "").replace(/\D/g, "");
-    payload.whatsapp = String(payload.whatsapp || "").replace(/\D/g, "");
+    payload.height = buildHeightValue();
+    // পুরোনো secondary/WhatsApp তথ্য আর নতুন প্রোফাইলে সংরক্ষণ করা হবে না।
+    payload.whatsapp = "";
     payload.pin = String(payload.pin || "").replace(/\D/g, "");
     if (!/^[6-9]\d{9}$/.test(payload.phone)) {
       throw new Error("সঠিক ১০ সংখ্যার ভারতীয় মোবাইল নম্বর দিন");
-    }
-    if (payload.whatsapp && !/^[6-9]\d{9}$/.test(payload.whatsapp)) {
-      throw new Error("সঠিক ১০ সংখ্যার WhatsApp নম্বর দিন");
     }
     if (payload.pin && !/^\d{6}$/.test(payload.pin)) {
       throw new Error("সঠিক ৬ সংখ্যার পিন কোড দিন");
     }
     const file = $("#photoFile").files[0];
     if (file) {
-      payload.photo = state.croppedPhotoDataUrl || cropProfilePhotoToDataUrl();
+      await (state.crop.loadingPromise || Promise.resolve());
+      if (!state.crop.img) throw new Error("ছবিটি লোড হয়নি। আবার ছবি নির্বাচন করুন।");
+      payload.photo = cropProfilePhotoToDataUrl();
+      state.croppedPhotoDataUrl = payload.photo;
     }
     const docFile = $("#docFile").files[0];
     if (docFile) payload.document = await fileToDataUrl(docFile);
@@ -3264,7 +3356,7 @@ function openDetails(profile) {
     ["পছন্দের গায়ের রং", profile.prefComplexion], ["পছন্দের শিক্ষা", profile.prefEducationLevel],
     ["পছন্দের বয়স", profile.prefAgeRange], ["পছন্দের উচ্চতা", profile.prefHeight],
     ["পছন্দের পেশা", profile.prefLivelihood], ["পছন্দের আয়", profile.prefIncomeType],
-    ["নিজের সম্পর্কে", profile.about], ["মোবাইল", profile.phone], ["WhatsApp", profile.whatsapp], ["ইমেল", profile.email],
+    ["নিজের সম্পর্কে", profile.about], ["মোবাইল নম্বর", profile.phone], ["ইমেল", profile.email],
     ["ডকুমেন্ট টাইপ", profile.documentType], ["ডকুমেন্ট", profile.document]
   ];
   if (isLoggedIn) {
@@ -4437,20 +4529,12 @@ function bindPhotoCropper() {
   if (!input) return;
   input.addEventListener("change", handlePhotoSelection);
   $("#cropZoom")?.addEventListener("input", (event) => {
-    state.crop.zoom = Number(event.target.value || 1);
+    state.crop.zoom = Number(event.target.value || state.crop.minZoom || 1);
     renderCropImage();
   });
-  $("#applyCropBtn")?.addEventListener("click", () => {
-    if (!state.crop.img) return toast("Please select a profile photo first");
-    state.croppedPhotoDataUrl = cropProfilePhotoToDataUrl();
-    if ($("#cropPreview")) {
-      $("#cropPreview").src = state.croppedPhotoDataUrl;
-      $("#cropPreview").classList.remove("hidden");
-    }
-    toast("Cropped photo ready");
-  });
+  $("#zoomInBtn")?.addEventListener("click", () => changeCropZoom(1));
+  $("#zoomOutBtn")?.addEventListener("click", () => changeCropZoom(-1));
   $("#resetCropBtn")?.addEventListener("click", resetCropPosition);
-
   const stage = $("#cropStage");
   if (!stage) return;
   stage.addEventListener("pointerdown", startCropDrag);
@@ -4462,29 +4546,42 @@ function bindPhotoCropper() {
 
 function handlePhotoSelection(event) {
   const file = event.target.files?.[0];
-  clearPhotoCropper(false);
+  clearPhotoCropper();
   if (!file) return;
   if (!String(file.type || "").startsWith("image/")) {
     event.target.value = "";
     toast("Please select an image file");
     return;
   }
-
   const imageUrl = URL.createObjectURL(file);
-  const image = new Image();
-  image.onload = () => {
-    if (state.crop.imageUrl) URL.revokeObjectURL(state.crop.imageUrl);
-    state.crop.imageUrl = imageUrl;
-    state.crop.img = image;
+  state.crop.loadingPromise = new Promise((resolve, reject) => {
+    const image = new Image();
+    image.onload = () => {
+  if (state.crop.imageUrl) URL.revokeObjectURL(state.crop.imageUrl);
+
+  state.crop.imageUrl = imageUrl;
+  state.crop.img = image;
+
+  // প্রথমে Preview Panel দেখাবে
+  $("#photoCropPanel")?.classList.remove("hidden");
+
+  // Panel দৃশ্যমান হওয়ার পর Crop হিসাব করবে
+  requestAnimationFrame(() => {
     resetCropPosition();
-    $("#photoCropPanel")?.classList.remove("hidden");
-  };
-  image.onerror = () => {
-    URL.revokeObjectURL(imageUrl);
-    event.target.value = "";
-    toast("Could not load this photo");
-  };
-  image.src = imageUrl;
+    renderCropImage();
+  });
+
+  resolve(true);
+};
+    image.onerror = () => {
+      URL.revokeObjectURL(imageUrl);
+      event.target.value = "";
+      toast("Could not load this photo");
+      reject(new Error("Photo load failed"));
+    };
+    image.src = imageUrl;
+  });
+  state.crop.loadingPromise.catch(() => {});
 }
 
 function resetCropPosition() {
@@ -4499,7 +4596,8 @@ function resetCropPosition() {
   state.crop.offsetY = 0;
   if ($("#cropZoom")) {
     $("#cropZoom").min = String(minZoom);
-    $("#cropZoom").max = String(Math.max(minZoom * 3, 3));
+    $("#cropZoom").max = String(minZoom * 1.65);
+    $("#cropZoom").step = String(Math.max(minZoom * 0.01, 0.001));
     $("#cropZoom").value = String(minZoom);
   }
   renderCropImage();
@@ -4514,6 +4612,7 @@ function renderCropImage() {
   cropImage.style.height = `${image.naturalHeight * state.crop.zoom}px`;
   clampCropOffset();
   cropImage.style.transform = `translate(calc(-50% + ${state.crop.offsetX}px), calc(-50% + ${state.crop.offsetY}px))`;
+  state.croppedPhotoDataUrl = "";
 }
 
 function clampCropOffset() {
@@ -4531,35 +4630,69 @@ function clampCropOffset() {
 
 function startCropDrag(event) {
   if (!state.crop.img) return;
-  state.crop.dragging = true;
-  state.crop.startX = event.clientX;
-  state.crop.startY = event.clientY;
-  state.crop.baseX = state.crop.offsetX;
-  state.crop.baseY = state.crop.offsetY;
-  event.currentTarget.setPointerCapture?.(event.pointerId);
+  const stage = event.currentTarget;
+  stage.setPointerCapture?.(event.pointerId);
+  state.crop.pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+  if (state.crop.pointers.size === 2) {
+    const pts = [...state.crop.pointers.values()];
+    state.crop.pinchDistance = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+    state.crop.dragging = false;
+  } else if (state.crop.pointers.size === 1) {
+    state.crop.dragging = true;
+    state.crop.startX = event.clientX;
+    state.crop.startY = event.clientY;
+    state.crop.baseX = state.crop.offsetX;
+    state.crop.baseY = state.crop.offsetY;
+  }
 }
 
 function moveCropDrag(event) {
-  if (!state.crop.dragging) return;
-  state.crop.offsetX = state.crop.baseX + event.clientX - state.crop.startX;
-  state.crop.offsetY = state.crop.baseY + event.clientY - state.crop.startY;
+  if (!state.crop.img || !state.crop.pointers.has(event.pointerId)) return;
+  state.crop.pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+  if (state.crop.pointers.size >= 2) {
+    const pts = [...state.crop.pointers.values()];
+    const distance = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+    if (state.crop.pinchDistance > 0) {
+      const factor = distance / state.crop.pinchDistance;
+      setCropZoom(state.crop.zoom * Math.pow(factor, 0.45));
+    }
+    state.crop.pinchDistance = distance;
+    state.crop.dragging = false;
+    return;
+  }
+  if (state.crop.dragging) {
+    state.crop.offsetX = state.crop.baseX + event.clientX - state.crop.startX;
+    state.crop.offsetY = state.crop.baseY + event.clientY - state.crop.startY;
+    renderCropImage();
+  }
+}
+
+function endCropDrag(event) {
+  if (event?.pointerId != null) state.crop.pointers.delete(event.pointerId);
+  if (state.crop.pointers.size < 2) state.crop.pinchDistance = 0;
+  if (state.crop.pointers.size === 1) {
+    const remaining = [...state.crop.pointers.values()][0];
+    state.crop.dragging = true;
+    state.crop.startX = remaining.x;
+    state.crop.startY = remaining.y;
+    state.crop.baseX = state.crop.offsetX;
+    state.crop.baseY = state.crop.offsetY;
+  } else state.crop.dragging = false;
+}
+
+function setCropZoom(value) {
+  const input = $("#cropZoom");
+  const min = state.crop.minZoom || Number(input?.min || 1);
+  const max = Number(input?.max || min * 1.65);
+  state.crop.zoom = Math.min(max, Math.max(min, value));
+  if (input) input.value = String(state.crop.zoom);
   renderCropImage();
 }
-
-function endCropDrag() {
-  state.crop.dragging = false;
-}
-
+function changeCropZoom(direction) { if (state.crop.img) setCropZoom(state.crop.zoom + direction * state.crop.minZoom * 0.035); }
 function zoomCropWithWheel(event) {
   if (!state.crop.img) return;
   event.preventDefault();
-  const zoomInput = $("#cropZoom");
-  const min = Number(zoomInput?.min || state.crop.minZoom || 1);
-  const max = Number(zoomInput?.max || 3);
-  const next = Math.min(max, Math.max(min, state.crop.zoom + (event.deltaY > 0 ? -0.05 : 0.05)));
-  state.crop.zoom = next;
-  if (zoomInput) zoomInput.value = String(next);
-  renderCropImage();
+  setCropZoom(state.crop.zoom + (event.deltaY > 0 ? -1 : 1) * state.crop.minZoom * 0.025);
 }
 
 function cropProfilePhotoToDataUrl() {
@@ -4587,7 +4720,7 @@ function cropProfilePhotoToDataUrl() {
 function clearPhotoCropper(revoke = true) {
   state.croppedPhotoDataUrl = "";
   if (revoke && state.crop.imageUrl) URL.revokeObjectURL(state.crop.imageUrl);
-  Object.assign(state.crop, { img: null, imageUrl: "", zoom: 1, minZoom: 1, offsetX: 0, offsetY: 0, dragging: false, startX: 0, startY: 0, baseX: 0, baseY: 0 });
+  Object.assign(state.crop, { img: null, imageUrl: "", zoom: 1, minZoom: 1, offsetX: 0, offsetY: 0, dragging: false, startX: 0, startY: 0, baseX: 0, baseY: 0, pointers: new Map(), pinchDistance: 0, loadingPromise: Promise.resolve() });
   $("#photoCropPanel")?.classList.add("hidden");
   if ($("#cropImage")) $("#cropImage").removeAttribute("src");
   if ($("#cropPreview")) {
@@ -4723,3 +4856,136 @@ if ("serviceWorker" in navigator) {
       .catch(err => console.log(err));
   });
 }
+
+
+
+/* ===== Bibah Bandhan integrated interaction layer ===== */
+(function () {
+  'use strict';
+  if (window.__bbIntegratedUX) return;
+  window.__bbIntegratedUX = true;
+  const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const escapeText = (value) => String(value == null ? '' : value).replace(/[&<>"']/g, ch => ({
+    '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'
+  }[ch]));
+
+  // Small, local ripple effect; leaves the main button click handlers untouched.
+  document.addEventListener('pointerdown', (event) => {
+    if (reduceMotion) return;
+    const target = event.target.closest && event.target.closest('.btn, .admin-nav-item, .admin-quick-btn, .sa-quick-action');
+    if (!target || target.disabled) return;
+    const rect = target.getBoundingClientRect();
+    const diameter = Math.max(rect.width, rect.height) * 1.65;
+    const ripple = document.createElement('span');
+    ripple.className = 'bb-ripple';
+    ripple.style.cssText = `width:${diameter}px;height:${diameter}px;left:${event.clientX-rect.left-diameter/2}px;top:${event.clientY-rect.top-diameter/2}px`;
+    target.appendChild(ripple);
+    window.setTimeout(() => ripple.remove(), 620);
+  }, { passive:true });
+
+  // Desktop-only subtle tilt on public profile cards; dashboard cards stay still.
+  if (!reduceMotion && window.matchMedia('(hover:hover)').matches) {
+    document.addEventListener('pointermove', (event) => {
+      const card = event.target.closest && event.target.closest('body:not(.dashboard-mode) .profile-card');
+      if (!card) return;
+      const rect = card.getBoundingClientRect();
+      const x = (event.clientX-rect.left)/Math.max(1,rect.width)-.5;
+      const y = (event.clientY-rect.top)/Math.max(1,rect.height)-.5;
+      card.style.transform = `perspective(900px) rotateX(${(-y*4).toFixed(2)}deg) rotateY(${(x*4).toFixed(2)}deg) translateY(-2px)`;
+    }, { passive:true });
+    document.addEventListener('pointerout', (event) => {
+      const card = event.target.closest && event.target.closest('body:not(.dashboard-mode) .profile-card');
+      if (card && !card.contains(event.relatedTarget)) card.style.transform = '';
+    });
+  }
+
+  // Login remains intentionally still: no door or decorative submit animation.
+
+  // Replace the plain client-details alert with a readable responsive details modal.
+  window.bbShowDetails = async function (title, items) {
+    const rows = Array.isArray(items) ? items.filter(row => Array.isArray(row) && row.length >= 2) : [];
+    const get = key => {
+      const row = rows.find(([name]) => String(name).toLowerCase() === String(key).toLowerCase());
+      return row && row[1] != null ? String(row[1]) : '';
+    };
+    const exclude = /^(photo|publicPhoto|document|otherDocuments)$/i;
+    const photo = get('photo') || get('publicPhoto');
+    const phone = get('phone') || get('mobile') || get('contact');
+    const callDigits = String(phone || '').replace(/\D/g, '');
+    const callNumber = callDigits.length === 12 && callDigits.startsWith('91') ? callDigits.slice(2) : callDigits;
+    const callHref = /^[6-9]\d{9}$/.test(callNumber) ? `+91${callNumber}` : '';
+    const waHref = /^[6-9]\d{9}$/.test(callNumber) ? `91${callNumber}` : '';
+    const visible = rows.filter(([key,value]) => !exclude.test(String(key)) && value !== '' && value != null);
+    const initials = String(title || 'BB').trim().split(/\s+/).slice(0,2).map(part=>part.charAt(0)).join('').toUpperCase();
+    const old = document.getElementById('bbActionModal'); if (old) old.remove();
+    const wrap = document.createElement('div');
+    wrap.id = 'bbActionModal'; wrap.className = 'bb-modal-backdrop';
+    wrap.innerHTML = `<div class="bb-modal-card bb-client-detail-modal" role="dialog" aria-modal="true" aria-label="Client details">
+      <div class="bb-modal-head"><span class="bb-modal-mark"><i class="fa-solid fa-id-card-clip"></i></span>
+      <div class="bb-client-modal-title"><strong>${escapeText(title || 'Client Details')}</strong><small>Bibah Bandhan · Client Profile Details</small></div>
+      <button type="button" class="bb-modal-x" data-close aria-label="Close">×</button></div>
+      <div class="bb-modal-body"><section class="sa-client-banner"><div class="sa-client-avatar bb-client-photo-view" ${photo?`data-photo-view="${escapeAttr(photo)}" title="ছবি বড় করে দেখতে ডাবল-ট্যাপ করুন"`:''}>${photo?`<img src="${escapeAttr(photo)}" alt="${escapeText(title||'Client photo')}" referrerpolicy="no-referrer">`:escapeText(initials || 'BB')}</div>
+      <div class="sa-client-banner-info"><h4>${escapeText(title || 'Client Profile')}</h4>
+      <p>${escapeText([get('age') ? get('age')+' বছর' : '',get('education'),get('occupation')].filter(Boolean).join(' • ') || 'ক্লায়েন্টের সংরক্ষিত তথ্য')}</p>
+      <div class="sa-client-chips">${get('id')?`<span>ID: ${escapeText(get('id'))}</span>`:''}${get('district')?`<span>📍 ${escapeText(get('district'))}</span>`:''}<span class="sa-client-status">${escapeText(get('status') || 'তথ্য পাওয়া যায়নি')}</span></div></div></section>
+      <div class="sa-client-info-grid">${visible.map(([key,value])=>`<div class="sa-info-tile"><small>${escapeText(key)}</small><strong>${escapeText(value)}</strong></div>`).join('')}</div>
+      <div class="bb-modal-actions">${callHref?`<a class="btn btn-soft bb-contact-call" href="tel:${escapeAttr(callHref)}"><i class="fa-solid fa-phone"></i> Call</a>`:''}${waHref?`<a class="btn btn-soft bb-contact-whatsapp" href="https://wa.me/${escapeAttr(waHref)}" target="_blank" rel="noopener"><i class="fa-brands fa-whatsapp"></i> WhatsApp</a>`:''}<button type="button" class="btn btn-primary" data-close>বন্ধ করুন</button></div></div></div>`;
+    document.body.appendChild(wrap);
+    const close = () => wrap.remove();
+    const photoTarget = wrap.querySelector('[data-photo-view]');
+    if (photoTarget) photoTarget.addEventListener('dblclick', () => {
+      const src = photoTarget.getAttribute('data-photo-view');
+      const viewer = document.createElement('div'); viewer.className = 'bb-photo-lightbox'; viewer.innerHTML = `<button type="button" aria-label="Close">×</button><img src="${escapeAttr(src)}" alt="Client photo">`;
+      document.body.appendChild(viewer); viewer.addEventListener('click', e => { if (e.target === viewer || e.target.tagName === 'BUTTON') viewer.remove(); });
+    });
+    wrap.querySelectorAll('[data-close]').forEach(button => button.addEventListener('click', close));
+    wrap.addEventListener('click', event => { if (event.target === wrap) close(); });
+    const keyHandler = event => { if (event.key === 'Escape' && wrap.isConnected) { close(); document.removeEventListener('keydown',keyHandler); } };
+    document.addEventListener('keydown',keyHandler);
+  };
+
+  // Add a spinner only to the button that initiated an API request; the existing
+  // top loading bar remains the one and only global loading indicator.
+  let lastButton = null, lastButtonAt = 0;
+  document.addEventListener('click', event => {
+    const button = event.target.closest && event.target.closest('button, .btn, [role="button"]');
+    if (button && !button.disabled) { lastButton = button; lastButtonAt = Date.now(); }
+  }, true);
+  if (typeof window.api === 'function') {
+    const originalApi = window.api;
+    window.api = async function () {
+      const button = lastButton && lastButton.isConnected && Date.now()-lastButtonAt < 1500 ? lastButton : null;
+      if (button) button.classList.add('bb-busy');
+      try { return await originalApi.apply(this,arguments); }
+      finally { if (button) window.setTimeout(()=>button.classList.remove('bb-busy'),180); }
+    };
+  }
+
+  // Success/info notifications use a compact toast. Errors retain the original
+  // full message modal so important failure details are not hidden.
+  const icon = {
+    success:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path class="bb-draw" d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+    error:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7l10 10M17 7L7 17"/></svg>',
+    info:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 7.5h.01M12 11v6"/></svg>'
+  };
+  function notify(type,title,message) {
+    let host = document.getElementById('bbSnack');
+    if (!host) { host=document.createElement('div');host.id='bbSnack';document.body.appendChild(host); }
+    while (host.children.length >= 3) host.firstElementChild.remove();
+    const item=document.createElement('div');item.className='bb-snack '+type;
+    item.innerHTML=`<div class="bb-snack-ic">${icon[type]||icon.info}</div><div class="bb-snack-t"><strong>${escapeText(title)}</strong>${message?`<p>${escapeText(message)}</p>`:''}</div><button type="button" class="bb-snack-x" aria-label="বন্ধ করুন">×</button><span class="bb-snack-bar"></span>`;
+    host.appendChild(item);
+    const close=()=>{if(item.isConnected){item.classList.add('out');window.setTimeout(()=>item.remove(),260);}};
+    item.querySelector('.bb-snack-x').addEventListener('click',close);
+    window.setTimeout(close,3400);
+  }
+  if (typeof window.toast === 'function' && typeof window.normalizeMessage === 'function') {
+    window.toast = function(message,type) {
+      const normalized=window.normalizeMessage(message);
+      const actual=type || normalized.type || 'info';
+      if (actual==='error') return window.showMessageModal(message,type);
+      const isPlain=normalized.title==='বার্তা';
+      notify(actual,isPlain?normalized.text:normalized.title,isPlain?'':normalized.text);
+    };
+  }
+})();
