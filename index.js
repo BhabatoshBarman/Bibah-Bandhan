@@ -1,4 +1,4 @@
-const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzQ6H3XEitIQtyuYC6CXUarTUDq8VNmqNQ6wrBkDbaZTrUM6Zxaw-GVUM6tpUdoluvF/exec"; // Deploy the new Code.gs, then paste its /exec URL here.
+const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyvwJUn18tgQKD7ut0DDY7F6Kx1rLej9J-GGH0D7ZshL0Pc48khJJEOHsTInVx_gKpJ/exec"; // Deploy the new Code.gs, then paste its /exec URL here.
 
 const state = {
   profiles: [],
@@ -52,9 +52,9 @@ function bbModal({title='Bibah Bandhan',message='',fields=[],confirmText='Contin
 }
 async function bbShowDetails(title,items){const message=items.map(([k,v])=>`${k}: ${v}`).join('\n');await bbModal({title,message,confirmText:'Close',cancelText:'',fields:[]}).then(()=>{});}
 function publicBranchCard(branch) {
-  const phone=String(branch.phone||"").replace(/[^0-9+]/g,"");
+  const contact = formatContactLinks(branch.phone);
   const address=branch.address||[branch.city,"পশ্চিমবঙ্গ"].filter(Boolean).join(", ");
-  return `<article class="contact-card"><span class="branch-tag">BIBAH BANDHAN BRANCH</span><strong>${escapeHtml(branch.branchName||"Bibah Bandhan")}</strong><span>${escapeHtml(address||"যোগাযোগের জন্য ফোন করুন")}</span>${phone?`<a href="tel:${escapeAttr(phone)}"><i class="fa-solid fa-phone"></i> ${escapeHtml(branch.phone)}</a><a href="https://wa.me/${phone.replace(/\D/g,"")}" target="_blank" rel="noopener"><i class="fa-brands fa-whatsapp"></i> WhatsApp</a>`:""}</article>`;
+  return `<article class="contact-card"><span class="branch-tag">BIBAH BANDHAN BRANCH</span><strong>${escapeHtml(branch.branchName||"Bibah Bandhan")}</strong><span>${escapeHtml(address||"যোগাযোগের জন্য ফোন করুন")}</span>${contact.tel?`<a href="tel:${escapeAttr(contact.tel)}"><i class="fa-solid fa-phone"></i> ${escapeHtml(branch.phone)}</a><a href="https://wa.me/${escapeAttr(contact.wa)}" target="_blank" rel="noopener"><i class="fa-brands fa-whatsapp"></i> WhatsApp</a>`:""}</article>`;
 }
 function renderPublicBranches(branches=[]) {
   const box=$("#publicBranchDirectory");
@@ -74,15 +74,17 @@ function renderFooterBranchPicker(branches=[]) {
   select.innerHTML=list.map((b,i)=>`<option value="${escapeAttr(b.branchId||b.branchCode||String(i))}">${escapeHtml(b.branchName|| (i===0?"Head Office":"Bibah Bandhan Branch"))}${i===0?" · Head Office":""}</option>`).join("");
   const draw=()=>{
     const b=list.find((x,i)=>(x.branchId||x.branchCode||String(i))===select.value)||head;
-    const phone=String(b.phone||b.branchPhone||"").replace(/[^0-9+]/g,"");
+    const rawPhone=b.phone||b.branchPhone||"";
+    const contact=formatContactLinks(rawPhone);
+    const phone=contact.tel;
     const address=b.address||[b.city,b.district,b.state].filter(Boolean).join(", ")||"ঠিকানা শীঘ্রই প্রকাশ করা হবে";
     const mapUrl="https://maps.google.com/?q="+encodeURIComponent(address);
     details.innerHTML=`<div class="bb-footer-detail-grid">
       <div class="bb-footer-detail-item"><i class="fa-solid fa-building"></i><div><small>SELECTED BRANCH</small><strong>${escapeHtml(b.branchName||"Bibah Bandhan")}</strong><div>${escapeHtml(b.branchCode||b.branchId||"")}</div></div></div>
       <div class="bb-footer-detail-item"><i class="fa-solid fa-location-dot"></i><div><small>ADDRESS</small>${escapeHtml(address)}</div></div>
-      <div class="bb-footer-detail-item"><i class="fa-solid fa-phone"></i><div><small>CONTACT NUMBER</small>${phone?`<a href="tel:${escapeAttr(phone)}">${escapeHtml(b.phone||b.branchPhone)}</a>`:"Not published"}</div></div>
+      <div class="bb-footer-detail-item"><i class="fa-solid fa-phone"></i><div><small>CONTACT NUMBER</small>${phone?`<a href="tel:${escapeAttr(phone)}">${escapeHtml(rawPhone)}</a>`:"Not published"}</div></div>
       <div class="bb-footer-detail-item"><i class="fa-solid fa-envelope"></i><div><small>EMAIL / OFFICE</small>${b.email?`<a href="mailto:${escapeAttr(b.email)}">${escapeHtml(b.email)}</a>`:"Bibah Bandhan Network"}</div></div>
-    </div><div class="bb-footer-detail-actions"><a href="${mapUrl}" target="_blank" rel="noopener"><i class="fa-solid fa-map-location-dot"></i> View Map</a>${phone?`<a href="https://wa.me/${phone.replace(/\D/g,"")}" target="_blank" rel="noopener"><i class="fa-brands fa-whatsapp"></i> WhatsApp</a>`:""}</div>`;
+    </div><div class="bb-footer-detail-actions"><a href="${mapUrl}" target="_blank" rel="noopener"><i class="fa-solid fa-map-location-dot"></i> View Map</a>${phone?`<a href="https://wa.me/${escapeAttr(contact.wa)}" target="_blank" rel="noopener"><i class="fa-brands fa-whatsapp"></i> WhatsApp</a>`:""}</div>`;
   };
   select.onchange=draw; draw();
 }
@@ -91,6 +93,20 @@ function renderFooterBranchPicker(branches=[]) {
 const AGENT_ADDRESS_FIELDS = ["houseNo", "villageTown", "postOffice", "policeStation", "district", "state", "pinCode"];
 const AGENT_BANK_FIELDS = ["bankName", "ifscCode", "accountNumber", "accountHolderName", "upiId"];
 const HOME_PROFILE_LIMIT = 6;
+
+// Normalize Indian mobile numbers for reliable telephone and WhatsApp links.
+function formatContactLinks(raw) {
+  const clean = String(raw || "").replace(/[^0-9+]/g, "");
+  const digits = clean.replace(/\D/g, "");
+  if (!digits) return { tel: "", wa: "" };
+  if (digits.length === 10 && /^[6-9]/.test(digits)) {
+    return { tel: `+91${digits}`, wa: `91${digits}` };
+  }
+  if (digits.length === 12 && digits.startsWith("91")) {
+    return { tel: `+${digits}`, wa: digits };
+  }
+  return { tel: clean.startsWith("+") ? clean : `+${digits}`, wa: digits };
+}
 
 function formatAgentAddress(agent = {}) {
   const parts = AGENT_ADDRESS_FIELDS.map((key) => agent[key]).filter(Boolean);
@@ -132,6 +148,7 @@ let inactivityTimer = null;
 let lastActivityAt = 0;
 let activeReceiptTitle = "";
 let activeNoteContext = null;
+let activeMeetingContext = null;
 let activeMarriageProfile = null;
 let activeAgreementUploadProfile = null;
 let activeAgentAgreementUpload = null;
@@ -311,7 +328,7 @@ function bindUi() {
     event.preventDefault();
     $(".login-dropdown")?.classList.remove("open");
     $(".login-toggle")?.setAttribute("aria-expanded", "false");
-    openLogin("agent", "signup");
+    showMessageModal("Agent account self-registration is currently unavailable. Please contact your Branch Manager to create your agent account.", "info");
   }));
   $("#storyForm").addEventListener("submit", submitStory);
   $("#clearStoryForm").addEventListener("click", () => $("#storyForm").reset());
@@ -479,12 +496,12 @@ function openPasswordReset(){
 function closePasswordReset(){closeModals();}
 function renderPasswordResetStep(step,message=""){
   const body=$("#passwordResetBody"); if(!body)return;
-  if(step==="email") body.innerHTML=`<form id="resetEmailForm" class="reset-form"><p class="reset-hint">আপনার অ্যাকাউন্টে নিবন্ধিত Email Address দিন। আমরা সেখানে ১০ মিনিট মেয়াদের OTP পাঠাব।</p><label>Email Address<input name="email" type="email" required autocomplete="email" placeholder="name@example.com"></label>${message?`<p class="reset-hint">${escapeHtml(message)}</p>`:""}<button class="btn btn-primary" type="submit">Send OTP</button></form>`;
+  if(step==="email") body.innerHTML=`<form id="resetEmailForm" class="reset-form"><p class="reset-hint">আপনার account-এ নিবন্ধিত email দিন। শুধু active ও পরিচিত account-এর email-এই OTP পাঠানো হবে।</p><label>Email Address<input name="email" type="email" required autocomplete="email" placeholder="name@example.com"></label>${message?`<p class="reset-hint">${escapeHtml(message)}</p>`:""}<button class="btn btn-primary" type="submit">Send OTP</button></form>`;
   if(step==="otp") body.innerHTML=`<form id="resetOtpForm" class="reset-form"><p class="reset-hint"><strong>${escapeHtml(resetEmail)}</strong> ঠিকানায় OTP পাঠানো হয়েছে। Inbox ও Spam folder দেখুন। OTP ১০ মিনিটের মধ্যে ব্যবহার করুন।</p><label>6-digit OTP<input name="otp" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required autocomplete="one-time-code" placeholder="000000"></label><label>নতুন Password<input name="newPassword" type="password" minlength="12" required autocomplete="new-password" placeholder="কমপক্ষে ১২ অক্ষর"></label><label>নতুন Password আবার লিখুন<input name="confirmPassword" type="password" minlength="12" required autocomplete="new-password"></label><div class="reset-actions"><button class="btn btn-primary" type="submit">Reset Password</button><button class="btn btn-soft" type="button" id="resendResetOtp">Resend OTP</button></div>${message?`<p class="reset-hint">${escapeHtml(message)}</p>`:""}</form>`;
   if(step==="done") body.innerHTML=`<div class="reset-form"><p class="reset-hint">আপনার Password সফলভাবে পরিবর্তন হয়েছে। এখন নতুন Password দিয়ে Login করুন।</p><button class="btn btn-primary" type="button" id="resetDoneBtn">Back to Login</button></div>`;
-  $("#resetEmailForm")?.addEventListener("submit",async e=>{e.preventDefault();const b=e.submitter;b.disabled=true;b.innerHTML='<span class="bb-spinner"></span> OTP পাঠানো হচ্ছে';try{const d=Object.fromEntries(new FormData(e.target));const r=await api("requestPasswordReset",{email:d.email});if(!r.ok)throw new Error(r.error||"OTP পাঠানো যায়নি");resetEmail=d.email.trim().toLowerCase();renderPasswordResetStep("otp",r.message||"OTP পাঠানো হয়েছে।");}catch(err){renderPasswordResetStep("email",err.message);} });
+  $("#resetEmailForm")?.addEventListener("submit",async e=>{e.preventDefault();const b=e.submitter;b.disabled=true;b.innerHTML='<span class="bb-spinner"></span> যাচাই হচ্ছে';try{const d=Object.fromEntries(new FormData(e.target));const r=await api("requestPasswordReset",{email:d.email});if(!r.ok)throw new Error(r.error||"OTP পাঠানো যায়নি");resetEmail=d.email.trim().toLowerCase();if(r.emailSent===false){renderPasswordResetStep("email",r.message||"এই email দিয়ে কোনো active account মেলেনি।");return;}renderPasswordResetStep("otp",r.message||"OTP পাঠানো হয়েছে।");}catch(err){renderPasswordResetStep("email",err.message);} });
   $("#resetOtpForm")?.addEventListener("submit",async e=>{e.preventDefault();const d=Object.fromEntries(new FormData(e.target));if(d.newPassword!==d.confirmPassword)return toast("দুটি Password একই নয়।");const b=e.submitter;b.disabled=true;b.innerHTML='<span class="bb-spinner"></span> যাচাই হচ্ছে';try{const r=await api("confirmPasswordReset",{email:resetEmail,otp:d.otp,newPassword:d.newPassword});if(!r.ok)throw new Error(r.error||"Password reset failed");renderPasswordResetStep("done");}catch(err){renderPasswordResetStep("otp",err.message);} });
-  $("#resendResetOtp")?.addEventListener("click",async e=>{const b=e.currentTarget;b.disabled=true;b.textContent="Sending…";try{const r=await api("requestPasswordReset",{email:resetEmail});if(!r.ok)throw new Error(r.error||"OTP পাঠানো যায়নি");toast("নতুন OTP পাঠানো হয়েছে। আগের OTP আর ব্যবহার করবেন না।");}catch(err){toast(err.message);}finally{b.disabled=false;b.textContent="Resend OTP";}});
+  $("#resendResetOtp")?.addEventListener("click",async e=>{const b=e.currentTarget;b.disabled=true;b.textContent="Sending…";try{const r=await api("requestPasswordReset",{email:resetEmail});if(!r.ok)throw new Error(r.error||"OTP পাঠানো যায়নি");if(r.emailSent===false){renderPasswordResetStep("email",r.message||"এই email দিয়ে কোনো active account মেলেনি।");return;}toast("নতুন OTP পাঠানো হয়েছে। আগের OTP আর ব্যবহার করবেন না।");}catch(err){toast(err.message);}finally{b.disabled=false;b.textContent="Resend OTP";}});
   $("#resetDoneBtn")?.addEventListener("click",closePasswordReset);
 }
 
@@ -557,7 +574,7 @@ async function submitLogin(event) {
     await loadDashboardData();
     toast("Login successful");
   } catch (error) {
-    toast(error.message);
+    showMessageModal(error.message, "error");
   } finally {
     button.disabled = false;
     button.textContent = "Login";
@@ -737,6 +754,7 @@ function renderDashboard() {
   const isAdmin = state.session.role === "admin";
   const isSuperWorkspace = state.session.accountRole === "super_admin" && state.session.workspace === "super_admin";
   if (isSuperWorkspace && String(state.activeTab || "").startsWith("sa-")) {
+    ["#agentTools", "#storyTools", "#selfDeclarationTools", "#myAccountTools", "#agentPayoutTools", "#commonExpenseTools"].forEach(selector => $(selector)?.classList.add("hidden"));
     $("#dashboardOverview")?.classList.add("hidden");
     $("#dashboardTablePanel")?.classList.add("hidden");
     $("#agentDashStats")?.classList.add("hidden");
@@ -750,6 +768,7 @@ function renderDashboard() {
     state.session.workspace === "head_office" && state.activeTab === "headOfficeStaff";
 
   if (isHeadOfficeStaffView) {
+    ["#agentTools", "#storyTools", "#selfDeclarationTools", "#myAccountTools", "#agentPayoutTools", "#commonExpenseTools"].forEach(selector => $(selector)?.classList.add("hidden"));
     $("#dashboardOverview")?.classList.add("hidden");
     $("#dashboardTablePanel")?.classList.add("hidden");
     $("#agentDashStats")?.classList.add("hidden");
@@ -885,7 +904,7 @@ async function renderFranchisePanel() {
   const bfxDue = settlements.reduce((n,x) => n + Math.max(0,Number(x.balance??(Number(x.bfxAmount||0)-Number(x.paidAmount||0)))), 0);
   const money = n => "₹" + Number(n || 0).toLocaleString("en-IN");
   const branchRows = branches.map(b => `<tr><td><strong>${escapeHtml(b.branchName || "")}</strong><small>${escapeHtml(b.city || "")}</small></td><td>${escapeHtml(b.branchCode || "")}<small>${escapeHtml(b.branchId || "")}</small></td><td>${escapeHtml(b.ownerName || "—")}<small>${escapeHtml(b.ownerPhone || b.phone || "")}</small></td><td><span class="sa-status ${escapeAttr(b.status || "pending")}">${escapeHtml(b.status || "pending")}</span></td><td>${money(b.outstandingAmount)}</td><td><button class="btn btn-soft sa-action" data-branch-status="${escapeAttr(b.branchId)}" data-status="${b.status === "active" ? "suspended" : "active"}">${b.status === "active" ? "Suspend" : "Activate"}</button> <button class="btn btn-soft sa-action" data-branch-pay="${escapeAttr(b.branchId)}">Record Payment</button></td></tr>`).join("");
-  const userRows = users.map(u => `<tr><td><strong>${escapeHtml(u.name || "")}</strong></td><td>${escapeHtml(u.role || "")}</td><td>${escapeHtml(u.username || "")}</td><td><span class="sa-status ${escapeAttr(u.status || "pending")}">${escapeHtml(u.status || "")}</span></td><td>${escapeHtml(u.branchId || "—")}</td><td>${u.role === "super_admin" ? "—" : `<button class="btn btn-soft sa-action" data-user-id="${escapeAttr(u.userId)}" data-user-status="${u.status === "active" ? "suspended" : "active"}">${u.status === "active" ? "Suspend" : "Reactivate"}</button>`}</td></tr>`).join("");
+  const userRows = users.map(u => `<tr data-admin-user-row data-search="${escapeAttr([u.name,u.role,u.username,u.email,u.phone,u.branchName,u.branchId].join(" ").toLowerCase())}"><td><strong>${escapeHtml(u.name||"")}</strong><small>${escapeHtml(u.email||"—")} · ${escapeHtml(u.phone||"—")}</small></td><td>${escapeHtml(u.role||"")}</td><td>${escapeHtml(u.username||"")}</td><td><span class="sa-status ${escapeAttr(u.status||"pending")}">${escapeHtml(u.status||"")}</span><small>${escapeHtml(u.lastLogin||"Never logged in")}</small></td><td><strong>${escapeHtml(u.branchName||u.branchId||"—")}</strong><small>${escapeHtml(u.branchId||"")}</small><small>Owner: ${escapeHtml(u.ownerName||"—")}</small></td><td>${u.role==="super_admin"?"Protected":`<button class="btn btn-soft sa-action" data-user-id="${escapeAttr(u.userId)}" data-user-status="${u.status==="active"?"suspended":"active"}">${u.status==="active"?"Suspend":"Reactivate"}</button> <button class="btn btn-soft sa-action" data-user-unblock="${escapeAttr(u.userId)}">Unlock login</button> <button class="btn btn-soft sa-action" data-user-reset="${escapeAttr(u.userId)}">Reset password</button>`}</td></tr>`).join("");
   const settlementRows = settlements.map(x => `<tr><td>${escapeHtml(x.marriageId || "—")}</td><td>${escapeHtml(x.profileId || "—")}</td><td>${escapeHtml(x.side || "—")}</td><td>${escapeHtml(x.branchId || "—")}</td><td>${money(x.bfxAmount || 1000)}</td><td><span class="sa-status ${escapeAttr(x.status || "pending")}">${escapeHtml(x.status || "pending")}</span></td><td>${x.status === "paid" ? "Paid" : `<button class="btn btn-soft sa-action" data-bfx-pay="${escapeAttr(x.settlementId)}">Mark Paid</button>`}</td></tr>`).join("");
 
   let content = "";
@@ -920,7 +939,7 @@ async function renderFranchisePanel() {
       <div class="field"><label>Owner Name *</label><input name="ownerName" required></div><div class="field"><label>Owner Phone *</label><input name="ownerPhone" required inputmode="tel"></div>
       <div class="field"><label>Owner Email</label><input name="ownerEmail" type="email"></div><div class="field"><label>Owner Address</label><input name="ownerAddress"></div>
       <div class="field"><label>Owner ID / Document Note</label><input name="ownerIdNote" placeholder="Optional reference"></div>
-      <div class="sa-form-note"><i class="fa-solid fa-circle-info"></i> Initial franchise fee ₹5,000 will be recorded as due after branch creation.</div>
+      <div class="sa-form-note"><i class="fa-solid fa-circle-info"></i> বর্তমান সেটিং অনুযায়ী প্রাথমিক joining fee ₹${Number(overviewResult.config?.franchiseFee??0).toLocaleString("en-IN")} ধার্য হবে।</div>
       <div class="sa-form-submit"><button class="btn btn-primary" type="submit"><i class="fa-solid fa-plus"></i> Create Branch</button></div></form></section>`;
   } else if (view === "sa-create-staff") {
     content = `<section class="sa-card sa-form-card"><div class="sa-card-head"><div><h3>Create Staff / Manager Account</h3><p>নতুন কর্মী বা Branch Manager-এর Login Account তৈরি করুন</p></div></div>
@@ -933,10 +952,10 @@ async function renderFranchisePanel() {
       <div class="sa-form-note"><i class="fa-solid fa-lock"></i> Password নিরাপদে শেয়ার করুন; এটি কাউকে প্রকাশ্যে দেখাবেন না।</div>
       <div class="sa-form-submit"><button class="btn btn-primary" type="submit"><i class="fa-solid fa-user-plus"></i> Create Account</button></div></form></section>`;
   } else if (view === "sa-users") {
-    content = `<section class="sa-card"><div class="sa-card-head"><div><h3>User Directory</h3><p>Branch অনুযায়ী User ও Role দেখুন</p></div><span class="sa-count-pill">${users.length} Users</span></div><div class="sa-table-wrap"><table><thead><tr><th>Name</th><th>Role</th><th>Login</th><th>Status</th><th>Branch</th><th>Action</th></tr></thead><tbody>${userRows || `<tr><td colspan="6" class="sa-empty-cell">কোনো User পাওয়া যায়নি।</td></tr>`}</tbody></table></div></section>`;
+    content = `<section class="sa-card"><div class="sa-card-head"><div><h3>All Branch Users</h3><p>Owner, manager, staff ও agent account-এর contact এবং access পরিচালনা করুন</p></div><span class="sa-count-pill">${users.length} Users</span></div><div class="field" style="max-width:520px;margin:12px 0"><label>নাম, role, login, email, phone বা branch দিয়ে খুঁজুন</label><input id="saUserSearch" type="search" placeholder="Search users"></div><div class="sa-table-wrap"><table><thead><tr><th>User & Contact</th><th>Role</th><th>Login ID</th><th>Status / Last Login</th><th>Branch & Owner</th><th>Management</th></tr></thead><tbody>${userRows || `<tr><td colspan="6" class="sa-empty-cell">কোনো User পাওয়া যায়নি।</td></tr>`}</tbody></table></div></section>`;
   } else if (view === "sa-all-profiles") {
     content = `<section class="sa-card"><div class="sa-card-head"><div><h3>All Branch Client Profiles</h3><p>শুধুমাত্র Super Admin-এর জন্য পূর্ণ Profile Management</p></div></div>
-      <form id="saAllProfilesForm" class="form-grid"><div class="field"><label>Search ID / Name / Education / Occupation / District</label><input name="query"></div><div class="field"><label>Branch</label><select name="branchId"><option value="">All Branches</option>${branches.map(b=>`<option value="${escapeAttr(b.branchId)}">${escapeHtml(b.branchName||b.branchId)}</option>`).join("")}</select></div><div class="field"><label>Gender</label><select name="gender"><option value="">All</option><option>Male</option><option>Female</option></select></div><div class="field"><label>Status</label><select name="status"><option value="">All</option><option value="pending">Pending</option><option value="verified">Verified</option><option value="inactive">Inactive</option></select></div><div class="field"><label>Age Min</label><input name="ageMin" type="number" min="18"></div><div class="field"><label>Age Max</label><input name="ageMax" type="number" min="18"></div><div class="field"><label>Height</label><input name="height"></div><div class="field"><label>Education</label><input name="education"></div><div class="field"><label>Occupation</label><input name="occupation"></div><div class="field"><label>District</label><input name="district"></div><div class="field"><label>Marital Status</label><input name="maritalStatus"></div><div class="field"><label>Publish Status</label><select name="publishStatus"><option value="">All</option><option value="published">Published</option><option value="unpublished">Unpublished</option></select></div><div class="field"><label>Sort</label><select name="sort"><option value="newest">Newest</option><option value="oldest">Oldest</option></select></div><button class="btn btn-primary" type="submit">Search Profiles</button></form>
+      <form id="saAllProfilesForm" class="form-grid"><div class="field"><label>Search ID / Name / Education / Occupation / District</label><input name="query"></div><div class="field"><label>Branch</label><select name="branchId"><option value="">All Branches</option>${branches.map(b=>`<option value="${escapeAttr(b.branchId)}">${escapeHtml(b.branchName||b.branchId)}</option>`).join("")}</select></div><div class="field"><label>Gender</label><select name="gender"><option value="">All</option><option>Male</option><option>Female</option></select></div><div class="field"><label>Status</label><select name="status"><option value="">All</option><option value="pending">Pending</option><option value="verified">Verified</option><option value="inactive">Inactive</option><option value="archived">Archived</option></select></div><div class="field"><label>Age Min</label><input name="ageMin" type="number" min="18"></div><div class="field"><label>Age Max</label><input name="ageMax" type="number" min="18"></div><div class="field"><label>Height</label><input name="height"></div><div class="field"><label>Education</label><input name="education"></div><div class="field"><label>Occupation</label><input name="occupation"></div><div class="field"><label>District</label><input name="district"></div><div class="field"><label>Marital Status</label><input name="maritalStatus"></div><div class="field"><label>Publish Status</label><select name="publishStatus"><option value="">All</option><option value="published">Published</option><option value="unpublished">Unpublished</option></select></div><div class="field"><label>Sort</label><select name="sort"><option value="newest">Newest</option><option value="oldest">Oldest</option></select></div><button class="btn btn-primary" type="submit">Search Profiles</button></form>
       <div id="saAllProfilesResults" class="sa-table-wrap" style="margin-top:16px">Search to load profiles…</div></section>`;
   } else if (view === "sa-applications") {
     const apps = overviewResult.applications || [];
@@ -960,7 +979,7 @@ async function renderFranchisePanel() {
   $("#createBranchForm")?.addEventListener("submit", async e => {
     e.preventDefault(); const d = Object.fromEntries(new FormData(e.target).entries());
     const r = await api("createBranch", {token:state.session.token, ...d});
-    if (!r.ok) return toast(r.error); toast("Branch created. Joining fee: ₹0. Monthly fee will be billed automatically.");
+    if (!r.ok) return toast(r.error); toast("Branch created. Joining fee is based on current fee settings; monthly fee will be billed automatically.");
     state.superAdminView = "sa-branches"; state.activeTab = "sa-branches"; renderTabs(); renderFranchisePanel();
   });
   $("#createTeamUserForm")?.addEventListener("submit", async e => {
@@ -983,6 +1002,9 @@ async function renderFranchisePanel() {
     const r = await api("setUserStatus", {token:state.session.token, userId:btn.dataset.userId, status:btn.dataset.userStatus});
     if (!r.ok) return toast(r.error); renderFranchisePanel();
   }));
+  $("#saUserSearch")?.addEventListener("input", e => { const q=String(e.target.value||"").trim().toLowerCase(); $$('[data-admin-user-row]',panel).forEach(row=>row.classList.toggle('hidden',Boolean(q)&&!String(row.dataset.search||'').includes(q))); });
+  $$('[data-user-unblock]',panel).forEach(btn=>btn.addEventListener('click',async()=>{const r=await api('unblockUser',{token:state.session.token,userId:btn.dataset.userUnblock});if(!r.ok)return toast(r.error,'error');toast('Automatic login lock cleared. Suspended status is unchanged.');renderFranchisePanel();}));
+  $$('[data-user-reset]',panel).forEach(btn=>btn.addEventListener('click',async()=>{const f=await bbModal({title:'Reset User Password',message:'কমপক্ষে ১০ অক্ষরের অস্থায়ী password দিন। Account manually suspended থাকলে reset করলেও সেটি active হবে না।',fields:[{name:'password',label:'Temporary password',type:'password',required:true}],confirmText:'Reset Password'});if(!f)return;const r=await api('resetUserPassword',{token:state.session.token,userId:btn.dataset.userReset,newPassword:f.password});if(!r.ok)return toast(r.error,'error');toast('Password reset হয়েছে। User-কে নিরাপদে জানান।');renderFranchisePanel();}));
   $$('[data-bfx-pay]', panel).forEach(btn => btn.addEventListener("click", async () => {
     const form=await bbModal({title:'Marriage Fix Commission Payment',message:'এই ক্লায়েন্টের বকেয়া কমিশনের মধ্যে প্রাপ্ত টাকা লিখুন।',fields:[{name:'amount',label:'Received Amount (₹)',type:'number',required:true,min:'0.01',step:'0.01'},{name:'paymentMode',label:'Payment Mode',type:'select',options:[{value:'Cash',label:'Cash'},{value:'UPI',label:'UPI'},{value:'Bank',label:'Bank Transfer'}]}],confirmText:'Save Payment'});if(!form)return;
     const amount=Number(form.amount),mode=form.paymentMode;
@@ -1000,7 +1022,7 @@ async function renderFranchisePanel() {
         const status=String(p.status||"pending").trim().toLowerCase();
         const published=isPublic(p.publicVisibility);
         const actions=status==="verified"?`<button class="btn btn-soft" data-all-publish="${escapeAttr(p.id)}" data-visible="${published?'false':'true'}">${published?'<i class="fa-solid fa-eye-slash"></i> Unpublish':'<i class="fa-solid fa-globe"></i> Publish'}</button>`:``;
-        return `<article class="bb-all-profile-card"><div class="bb-all-profile-top"><div class="bb-profile-avatar">${p.photo?`<img src="${escapeAttr(p.photo)}" alt="${escapeAttr(p.fullName||'Client')}">`:`<i class="fa-solid fa-user"></i>`}</div><div class="bb-profile-title"><strong>${escapeHtml(p.fullName||'Unnamed Client')}</strong><small>${escapeHtml(p.id||'')} · ${escapeHtml(p.branchName||p.branchId||'')}</small><span class="bb-status-chip ${escapeAttr(status)}">${escapeHtml(p.status||'pending')}</span></div></div><div class="bb-all-profile-facts"><span><b>${escapeHtml(p.gender||'—')}</b><small>Gender</small></span><span><b>${escapeHtml(p.age||'—')}</b><small>Age</small></span><span><b>${escapeHtml(p.height||'—')}</b><small>Height</small></span></div><div class="bb-all-profile-meta"><div><small>Education</small><b>${escapeHtml(p.education||'—')}</b></div><div><small>Occupation</small><b>${escapeHtml(p.occupation||'—')}</b></div><div><small>District</small><b>${escapeHtml(p.district||'—')}</b></div><div><small>Public Listing</small><b>${published?'Published':'Unpublished'}</b></div></div><div class="bb-all-profile-actions"><button class="btn btn-soft" data-all-view="${escapeAttr(p.id)}">Details</button><button class="btn btn-soft" data-all-edit="${escapeAttr(p.id)}">Edit</button>${status==='pending'?`<button class="btn btn-primary" data-all-verify="${escapeAttr(p.id)}">Verify</button>`:''}${actions}${status!=='archived'?`<button class="btn btn-soft" data-all-archive="${escapeAttr(p.id)}">Archive</button>`:'<span>Archived</span>'}</div></article>`;
+        return `<article class="bb-all-profile-card"><div class="bb-all-profile-top"><div class="bb-profile-avatar">${p.photo?`<img src="${escapeAttr(photoUrl(p.photo))}" alt="${escapeAttr(p.fullName||'Client')}">`:`<i class="fa-solid fa-user"></i>`}</div><div class="bb-profile-title"><strong>${escapeHtml(p.fullName||'Unnamed Client')}</strong><small>${escapeHtml(p.id||'')} · ${escapeHtml(p.branchName||p.branchId||'')}</small><span class="bb-status-chip ${escapeAttr(status)}">${escapeHtml(p.status||'pending')}</span></div></div><div class="bb-all-profile-facts"><span><b>${escapeHtml(p.gender||'—')}</b><small>Gender</small></span><span><b>${escapeHtml(p.age||'—')}</b><small>Age</small></span><span><b>${escapeHtml(p.height||'—')}</b><small>Height</small></span></div><div class="bb-all-profile-meta"><div><small>Education</small><b>${escapeHtml(p.education||'—')}</b></div><div><small>Occupation</small><b>${escapeHtml(p.occupation||'—')}</b></div><div><small>District</small><b>${escapeHtml(p.district||'—')}</b></div><div><small>Public Listing</small><b>${published?'Published':'Unpublished'}</b></div></div><div class="bb-all-profile-actions"><button class="btn btn-soft" data-all-view="${escapeAttr(p.id)}">Details</button><button class="btn btn-soft" data-all-edit="${escapeAttr(p.id)}">Edit</button>${status==='pending'?`<button class="btn btn-primary" data-all-verify="${escapeAttr(p.id)}">Verify</button>`:''}${actions}${status!=='archived'?`<button class="btn btn-soft" data-all-archive="${escapeAttr(p.id)}">Archive</button>`:'<span>Archived</span>'}</div></article>`;
       }).join('')||`<div class="sa-empty">No profiles found.</div>`}</div>`;
       $$('[data-all-publish]',box).forEach(b=>b.addEventListener("click",async()=>{
         const shouldPublish=b.dataset.visible==="true";
@@ -1014,7 +1036,7 @@ async function renderFranchisePanel() {
       }));
       $$('[data-all-view]',box).forEach(b=>b.addEventListener("click",()=>{const p=(r.profiles||[]).find(x=>x.id===b.dataset.allView);if(!p)return;const lines=Object.entries(p).filter(([k,v])=>v!==""&&v!=null&&typeof v!=="object"&&!['publicPhoto','document','otherDocuments'].includes(k)).map(([k,v])=>[k,v]);bbShowDetails(p.fullName||'Client Details',lines);}));
       $$('.bb-all-profile-card',box).forEach(card=>card.addEventListener('dblclick',event=>{if(event.target.closest('button,a,input,select,textarea'))return;const id=card.querySelector('[data-all-view]')?.dataset.allView;const p=(r.profiles||[]).find(x=>String(x.id)===String(id));if(!p)return;const lines=Object.entries(p).filter(([k,v])=>v!==""&&v!=null&&typeof v!=="object"&&!['publicPhoto','document','otherDocuments'].includes(k)).map(([k,v])=>[k,v]);bbShowDetails(p.fullName||'Client Details',lines);}));
-      $$('[data-all-edit]',box).forEach(b=>b.addEventListener("click",()=>{const p=(r.profiles||[]).find(x=>x.id===b.dataset.allEdit);if(p)openProfileForm(p);}));
+      $$('[data-all-edit]',box).forEach(b=>b.addEventListener("click",()=>{const p=(r.profiles||[]).find(x=>x.id===b.dataset.allEdit);if(p){state.superAdminProfileRefresh=()=>load(Object.fromEntries(new FormData($("#saAllProfilesForm")).entries()));openProfileForm(p);}}));
       $$('[data-all-verify]',box).forEach(b=>b.addEventListener("click",async()=>{const x=await api("setProfileStatus",{token:state.session.token,id:b.dataset.allVerify,status:"verified"});if(!x.ok)return toast(x.error,"error");toast("Profile verified.");load(Object.fromEntries(new FormData($("#saAllProfilesForm")).entries()));}));
       $$('[data-all-archive]',box).forEach(b=>b.addEventListener("click",async()=>{const x=await api("deleteProfile",{token:state.session.token,id:b.dataset.allArchive});if(!x.ok)return toast(x.error,"error");toast("Profile archived.");load(Object.fromEntries(new FormData($("#saAllProfilesForm")).entries()));}));
     };
@@ -1029,8 +1051,8 @@ async function renderFranchisePanel() {
 }
 async function loadSuperAdminBranchRequests(){const box=$("#saBranchRequests");if(!box)return;const r=await api("listBranchRequests",{token:state.session.token});if(!r.ok){box.textContent=r.error;return;}box.innerHTML=`<table><thead><tr><th>Profile</th><th>Requesting Branch</th><th>Owner Branch</th><th>Requested By</th><th>Status</th><th>Consent</th><th>Action</th></tr></thead><tbody>${(r.requests||[]).map(x=>`<tr><td>${escapeHtml(x.profileId||"")}</td><td>${escapeHtml(x.fromBranchName||"")}</td><td>${escapeHtml(x.toBranchName||"")}</td><td>${escapeHtml(x.requestedByName||"")}</td><td>${escapeHtml(x.status||"")}</td><td>${escapeHtml(x.clientConsent||"pending")}</td><td>${x.status==="pending"?`<button class="btn btn-soft" data-sa-req="${escapeAttr(x.requestId)}" data-status="accepted">Accept</button> <button class="btn btn-soft" data-sa-req="${escapeAttr(x.requestId)}" data-status="rejected">Reject</button>`:"—"}</td></tr>`).join("")||`<tr><td colspan="7">No branch requests.</td></tr>`}</tbody></table>`;$$('[data-sa-req]',box).forEach(b=>b.addEventListener("click",async()=>{const x=await api("decideBranchRequest",{token:state.session.token,requestId:b.dataset.saReq,status:b.dataset.status});if(!x.ok)return toast(x.error);loadSuperAdminBranchRequests();}));}
 
-async function loadBranchTeam(){const r=await api("getBranchTeam",{token:state.session.token});if(!r.ok)return toast(r.error);state.users=r.users||[];const box=$("#branchTeamList");if(!box)return;box.innerHTML=`<h3>Users</h3><table><thead><tr><th>Name</th><th>Role</th><th>Login</th><th>Phone</th><th>Status</th><th>Action</th></tr></thead><tbody>${state.users.map(u=>`<tr class="bb-open-on-double-tap" title="বিস্তারিত দেখতে ডাবল-ক্লিক / ডাবল-ট্যাপ করুন"><td><strong>${escapeHtml(u.name||"")}</strong></td><td>${escapeHtml(u.role||"")}</td><td>${escapeHtml(u.username||"")}</td><td>${escapeHtml(u.phone||"")}<div class="bb-inline-contact">${u.phone?`<a class="bb-mini-contact bb-mini-call" href="tel:${escapeAttr(String(u.phone).replace(/[^0-9+]/g,""))}"><i class="fa-solid fa-phone"></i> Call</a>`:""}${u.phone?`<a class="bb-mini-contact bb-mini-wa" href="https://wa.me/${escapeAttr(String(u.phone).replace(/\D/g,"").replace(/^(\d{10})$/, "91$1"))}" target="_blank" rel="noopener"><i class="fa-brands fa-whatsapp"></i> WhatsApp</a>`:""}</div></td><td>${escapeHtml(u.status||"")}</td><td>${(u.role==="super_admin"||(state.session.accountRole==="branch_manager"&&u.role==="branch_manager"))?"—":`<button class="btn btn-soft" data-user-id="${escapeAttr(u.userId)}" data-user-status="${u.status==="active"?"suspended":"active"}">${u.status==="active"?"Suspend":"Reactivate"}</button> <button class="btn btn-soft" data-user-reset="${escapeAttr(u.userId)}">Reset Password</button>`}</td></tr>`).join("")}</tbody></table>`;
-box.querySelectorAll("tbody tr").forEach((tr,index)=>tr.addEventListener("dblclick",event=>{if(event.target.closest("button,a,input,select,textarea"))return;const u=state.users[index];if(!u)return;const items=[["Name",u.name],["Role",u.role],["Username",u.username],["Phone",u.phone],["Email",u.email],["Branch",u.branchName||u.branchId],["Status",u.status],["Created",u.createdAt]];bbShowDetails(u.name||"Staff Details",items);}));$$('[data-user-id]',box).forEach(btn=>btn.addEventListener("click",async()=>{const x=await api("setUserStatus",{token:state.session.token,userId:btn.dataset.userId,status:btn.dataset.userStatus});if(!x.ok)return toast(x.error);loadBranchTeam();}));$$('[data-user-reset]',box).forEach(btn=>btn.addEventListener("click",async()=>{const form=await bbModal({title:'Reset User Password',message:'কমপক্ষে ১০ অক্ষরের নতুন অস্থায়ী পাসওয়ার্ড দিন।',fields:[{name:'password',label:'New Temporary Password',type:'password',required:true}],confirmText:'Reset Password'});if(!form)return;const next=form.password;if(next.length<10)return toast('Password must be at least 10 characters.');const x=await api("resetUserPassword",{token:state.session.token,userId:btn.dataset.userReset,newPassword:next});if(!x.ok)return toast(x.error);toast("Password reset. User must change it after login.");}));}
+async function loadBranchTeam(){const r=await api("getBranchTeam",{token:state.session.token});if(!r.ok)return toast(r.error);state.users=r.users||[];const box=$("#branchTeamList");if(!box)return;box.innerHTML=`<h3>Users</h3><table><thead><tr><th>Name</th><th>Role</th><th>Login</th><th>Phone</th><th>Status</th><th>Action</th></tr></thead><tbody>${state.users.map(u=>`<tr class="bb-open-on-double-tap" title="বিস্তারিত দেখতে ডাবল-ক্লিক / ডাবল-ট্যাপ করুন"><td><strong>${escapeHtml(u.name||"")}</strong></td><td>${escapeHtml(u.role||"")}</td><td>${escapeHtml(u.username||"")}</td><td>${escapeHtml(u.phone||"")}<div class="bb-inline-contact">${u.phone?`<a class="bb-mini-contact bb-mini-call" href="tel:${escapeAttr(formatContactLinks(u.phone).tel)}"><i class="fa-solid fa-phone"></i> Call</a>`:""}${u.phone?`<a class="bb-mini-contact bb-mini-wa" href="https://wa.me/${escapeAttr(formatContactLinks(u.phone).wa)}" target="_blank" rel="noopener"><i class="fa-brands fa-whatsapp"></i> WhatsApp</a>`:""}</div></td><td>${escapeHtml(u.status||"")}</td><td>${(u.role==="super_admin"||(state.session.accountRole==="branch_manager"&&u.role==="branch_manager"))?"—":`<button class="btn btn-soft" data-user-id="${escapeAttr(u.userId)}" data-user-status="${u.status==="active"?"suspended":"active"}">${u.status==="active"?"Suspend":"Reactivate"}</button> <button class="btn btn-soft" data-user-unblock="${escapeAttr(u.userId)}">Unlock login</button> <button class="btn btn-soft" data-user-reset="${escapeAttr(u.userId)}">Reset Password</button>`}</td></tr>`).join("")}</tbody></table>`;
+box.querySelectorAll("tbody tr").forEach((tr,index)=>tr.addEventListener("dblclick",event=>{if(event.target.closest("button,a,input,select,textarea"))return;const u=state.users[index];if(!u)return;const items=[["Name",u.name],["Role",u.role],["Username",u.username],["Phone",u.phone],["Email",u.email],["Branch",u.branchName||u.branchId],["Status",u.status],["Created",u.createdAt]];bbShowDetails(u.name||"Staff Details",items);}));$$('[data-user-id]',box).forEach(btn=>btn.addEventListener("click",async()=>{const x=await api("setUserStatus",{token:state.session.token,userId:btn.dataset.userId,status:btn.dataset.userStatus});if(!x.ok)return toast(x.error);loadBranchTeam();}));$$('[data-user-unblock]',box).forEach(btn=>btn.addEventListener("click",async()=>{const x=await api("unblockUser",{token:state.session.token,userId:btn.dataset.userUnblock});if(!x.ok)return toast(x.error,"error");toast("Automatic login lock cleared. Suspended status is unchanged.");loadBranchTeam();}));$$('[data-user-reset]',box).forEach(btn=>btn.addEventListener("click",async()=>{const form=await bbModal({title:'Reset User Password',message:'কমপক্ষে ১০ অক্ষরের নতুন অস্থায়ী পাসওয়ার্ড দিন।',fields:[{name:'password',label:'New Temporary Password',type:'password',required:true}],confirmText:'Reset Password'});if(!form)return;const next=form.password;if(next.length<10)return toast('Password must be at least 10 characters.');const x=await api("resetUserPassword",{token:state.session.token,userId:btn.dataset.userReset,newPassword:next});if(!x.ok)return toast(x.error);toast("Password reset. User must change it after login.");}));}
 async function loadFranchiseOverview(){const r=await api("getFranchiseOverview",{token:state.session.token});if(!r.ok)return toast(r.error);state.franchiseOverview=r;const box=$("#franchiseBranchList");if(!box)return;const rows=r.branches||[];const active=rows.filter(b=>b.status==="active").length;const pending=rows.filter(b=>b.status==="pending").length;const due=rows.reduce((n,b)=>n+Number(b.outstandingAmount||0),0);const bfxDue=(r.settlements||[]).reduce((n,x)=>n+Math.max(0,Number(x.balance??(Number(x.bfxAmount||0)-Number(x.paidAmount||0)))),0);box.innerHTML=`<div class="superadmin-metrics"><div class="superadmin-metric"><span>Total Branches</span><strong>${rows.length}</strong><small>Registered locations</small></div><div class="superadmin-metric"><span>Active Branches</span><strong>${active}</strong><small>Operational</small></div><div class="superadmin-metric"><span>Pending Approval</span><strong>${pending}</strong><small>Awaiting activation</small></div><div class="superadmin-metric"><span>Franchise Due</span><strong>₹${due.toLocaleString("en-IN")}</strong><small>Outstanding balance</small></div><div class="superadmin-metric"><span>BFX Due</span><strong>₹${bfxDue.toLocaleString("en-IN")}</strong><small>Marriage settlements</small></div></div><h3>Branch Network</h3><table><thead><tr><th>Branch</th><th>Code / ID</th><th>Owner / Contact</th><th>Status</th><th>Outstanding</th><th>Actions</th></tr></thead><tbody>${rows.map(b=>`<tr><td><strong>${escapeHtml(b.branchName||"")}</strong><br><small>${escapeHtml(b.city||"")}</small></td><td>${escapeHtml(b.branchCode||"")}<br><small>${escapeHtml(b.branchId||"")}</small></td><td>${escapeHtml(b.ownerName||"—")}<br><small>${escapeHtml(b.ownerPhone||b.phone||"")}</small></td><td>${escapeHtml(b.status||"")}</td><td>₹${Number(b.outstandingAmount||0).toLocaleString("en-IN")}</td><td><button class="btn btn-soft" data-branch-status="${escapeAttr(b.branchId)}" data-status="${b.status==="active"?"suspended":"active"}">${b.status==="active"?"Suspend":"Activate"}</button> <button class="btn btn-soft" data-branch-pay="${escapeAttr(b.branchId)}">Record Payment</button></td></tr>`).join("")}</tbody></table><h3 style="margin-top:18px">BFX Settlements</h3><table><thead><tr><th>Marriage</th><th>Profile</th><th>Side</th><th>Branch</th><th>Fee</th><th>Status</th><th>Action</th></tr></thead><tbody>${(r.settlements||[]).map(x=>`<tr><td>${escapeHtml(x.marriageId||"")}</td><td>${escapeHtml(x.profileId||"")}</td><td>${escapeHtml(x.side||"")}</td><td>${escapeHtml(x.branchId||"")}</td><td>₹${Number(x.bfxAmount||0)}</td><td>${escapeHtml(x.status||"")}</td><td>${x.status==="paid"?"—":`<button class="btn btn-soft" data-bfx-pay="${escapeAttr(x.settlementId)}">Mark Paid</button>`}</td></tr>`).join("")}</tbody></table>`;$$('[data-branch-status]',box).forEach(btn=>btn.addEventListener("click",async()=>{const x=await api("updateBranchStatus",{token:state.session.token,branchId:btn.dataset.branchStatus,status:btn.dataset.status});if(!x.ok)return toast(x.error);loadFranchiseOverview();}));$$('[data-branch-pay]',box).forEach(btn=>btn.addEventListener("click",async()=>{const f=await bbModal({title:'Branch Payment Receive',fields:[{name:'amount',label:'Amount (₹)',type:'number',required:true,min:'0.01',step:'0.01'},{name:'paymentMode',label:'Payment Mode',type:'select',options:[{value:'Cash',label:'Cash'},{value:'UPI',label:'UPI'},{value:'Bank',label:'Bank Transfer'}]}],confirmText:'Save Payment'});if(!f)return;const x=await api("recordFranchisePayment",{token:state.session.token,branchId:btn.dataset.branchPay,amount:Number(f.amount),paymentMode:f.paymentMode});if(!x.ok)return toast(x.error);toast("Payment recorded");loadFranchiseOverview();}));$$('[data-bfx-pay]',box).forEach(btn=>btn.addEventListener("click",async()=>{const row=(r.settlements||[]).find(x=>x.settlementId===btn.dataset.bfxPay);const due=Math.max(0,Number(row?.balance??(Number(row?.bfxAmount||0)-Number(row?.paidAmount||0))));const f=await bbModal({title:'Marriage Fix Commission Payment',message:'এই ক্লায়েন্টের কমিশন বাবদ প্রাপ্ত টাকা লিখুন।',fields:[{name:'amount',label:'Received Amount (₹)',type:'number',required:true,min:'0.01',step:'0.01',value:String(due)},{name:'paymentMode',label:'Payment Mode',type:'select',options:[{value:'Cash',label:'Cash'},{value:'UPI',label:'UPI'},{value:'Bank',label:'Bank Transfer'}]}],confirmText:'Save Payment'});if(!f)return;const x=await api("recordBfxPayment",{token:state.session.token,settlementId:btn.dataset.bfxPay,amount:Number(f.amount),paymentMode:f.paymentMode});if(!x.ok)return toast(x.error);loadFranchiseOverview();}));}
 
 function updateAdminClock() {
@@ -1224,7 +1246,7 @@ function renderOverviewExpenses() {
     return;
   }
   body.innerHTML = expenses.map((expense) => `<tr>
-    <td>${escapeHtml(expense.expenseDate || expense.date || "—")}</td>
+    <td>${escapeHtml(expense.entryDate || expense.expenseDate || expense.date || "—")}</td>
     <td>${escapeHtml(expense.description || expense.category || "—")}</td>
     <td><strong>${moneyInr(expense.amount)}</strong></td>
   </tr>`).join("");
@@ -1265,7 +1287,7 @@ function renderOverviewActivity(activeProfiles) {
     events.push({
       icon: "fa-user-plus",
       title: "Profile updated",
-      time: profile.updatedAt || profile.createdAt || "Recently",
+      time: profile.timestamp || profile.updatedAt || profile.createdAt || "Recently",
       text: `${profile.fullName || "Client"} (${profile.id || ""})`,
     });
   });
@@ -1774,7 +1796,7 @@ async function uploadMeetingRecordScan(meeting) {
   const input = document.createElement("input"); input.type="file"; input.accept="application/pdf,image/*";
   input.onchange = async () => {
     const file=input.files?.[0]; if(!file)return;
-    if(file.size>12*1024*1024)return toast("Please choose a file smaller than 12 MB");
+    if(file.size>8*1024*1024)return toast("Please choose a file smaller than 8 MB");
     try {
       const result=await api("uploadMeetingRecordScan",{token:state.session.token,meetingId:meeting.meetingId,fileName:file.name||"signed-meeting-record",file:await fileToDataUrl(file)});
       if(!result.ok)throw new Error(result.error||"Upload failed");
@@ -1855,7 +1877,7 @@ function renderAgentTable() {
       <td>${escapeHtml(agent.id || "")}</td>
       <td>${photo ? `<img class="thumb" src="${escapeAttr(photo)}" alt="">` : ""}</td>
       <td><strong>${escapeHtml(agent.name || "")}</strong><br><span class="note">${escapeHtml(agent.email || "")}</span></td>
-      <td>${escapeHtml(agent.phone || "")}<div class="bb-inline-contact">${agent.phone ? `<a class="bb-mini-contact bb-mini-call" href="tel:${escapeAttr(String(agent.phone).replace(/[^0-9+]/g, ""))}"><i class="fa-solid fa-phone"></i> Call</a>` : ""}${(agent.whatsapp || agent.phone) ? `<a class="bb-mini-contact bb-mini-wa" href="https://wa.me/${escapeAttr(String(agent.whatsapp || agent.phone).replace(/\D/g, "").replace(/^(\d{10})$/, "91$1"))}" target="_blank" rel="noopener"><i class="fa-brands fa-whatsapp"></i> WhatsApp</a>` : ""}</div></td>
+      <td>${escapeHtml(agent.phone || "")}<div class="bb-inline-contact">${agent.phone ? `<a class="bb-mini-contact bb-mini-call" href="tel:${escapeAttr(formatContactLinks(agent.phone).tel)}"><i class="fa-solid fa-phone"></i> Call</a>` : ""}${(agent.whatsapp || agent.phone) ? `<a class="bb-mini-contact bb-mini-wa" href="https://wa.me/${escapeAttr(formatContactLinks(agent.whatsapp || agent.phone).wa)}" target="_blank" rel="noopener"><i class="fa-brands fa-whatsapp"></i> WhatsApp</a>` : ""}</div></td>
       <td>${escapeHtml(agent.area || "")}</td>
       <td>${escapeHtml(agent.level || "Standard")}</td>
       <td>${statusBadge(agent.status || "active")}</td>
@@ -2725,12 +2747,17 @@ async function submitProfile(event) {
     const savedId = result.id || payload.id || "";
     closeModals();
     await (state.session ? loadDashboardData() : loadPublicData());
+    if (typeof state.superAdminProfileRefresh === "function") {
+      const refresh = state.superAdminProfileRefresh;
+      state.superAdminProfileRefresh = null;
+      await refresh();
+    }
     showProfileSuccess(payload.fullName, savedId, Boolean(payload.id));
   } catch (error) {
     toast(error.message);
   } finally {
     button.disabled = false;
-    button.textContent = "Save Profile";
+    button.textContent = "প্রোফাইল সেভ করুন";
   }
 }
 
@@ -2855,7 +2882,7 @@ function fillAgentForm(agent) {
 
 async function toggleAgent(agent) {
   const status = agent.status === "blocked" ? "active" : "blocked";
-  const result = await api("saveAgent", { ...agent, status, token: state.session.token });
+  const result = await api("approveAgent", { id: agent.id, status, level: agent.level, token: state.session.token });
   if (!result.ok) return toast(result.error || "Agent update failed");
   toast("Agent status updated");
   loadDashboardData();
@@ -3448,7 +3475,9 @@ function openDetails(profile) {
 function openProfilePdf(profile) {
   if (!profile?.id) return toast("Client profile not found");
   const photo = photoUrl(profile.photoUrl || profile.photo || profile.image || profile.picture || profile.avatar);
-  const branchPhone = String(profile.branchPhone || "9475272791").replace(/\D/g, "");
+  const branchPhoneRaw = profile.branchPhone || "9475272791";
+  const branchContact = formatContactLinks(branchPhoneRaw);
+  const branchPhone = branchPhoneRaw;
   const branchName = profile.branchName || "বিবাহ বন্ধন";
   const branchAddress = profile.branchAddress || "তপন, দক্ষিণ দিনাজপুর, পশ্চিমবঙ্গ - ৭৩৩১২৭";
   const fields = [
@@ -3480,8 +3509,8 @@ function openProfilePdf(profile) {
       <div style="margin-top:28px;padding:14px 16px;background:#fff7f2;border-left:4px solid #d8a43a;font-size:12px;line-height:1.8"><strong style="display:block;color:#66102b;font-size:14px;margin-bottom:4px">একটি সুন্দর সম্পর্কের শুরু হোক পারস্পরিক পছন্দ, বিশ্বাস ও বোঝাপড়ার মাধ্যমে।</strong>প্রোফাইলটি আপনাদের পছন্দ হলে পরিবারের সঙ্গে আলোচনা করে পরবর্তী কথাবার্তা এগিয়ে নিতে পারেন।<br><span style="display:block;margin-top:5px;text-align:right;color:#a7193f;font-weight:700">— বিবাহ বন্ধন</span></div>
       <div style="margin-top:16px;padding:12px 15px;border:1px solid #eadbd2;background:#fff;color:#6d5550;font-size:13px;line-height:1.65"><strong style="color:#a7193f;font-size:16px;line-height:1.5">${escapeHtml(branchName)} · Marriage Bureau</strong><br>${escapeHtml(branchAddress)}<br>অফিস যোগাযোগ: ${escapeHtml(branchPhone)}<br>Website: https://bibah-bandhan.com/</div>
       <div class="profile-pdf-contact-actions" style="display:flex;align-items:center;justify-content:center;gap:14px;margin-top:18px;width:100%;break-inside:avoid;page-break-inside:avoid">
-        <a class="profile-pdf-call-button" href="tel:+${branchPhone}" aria-label="Call Bibah Bandhan" style="display:flex;align-items:center;justify-content:center;gap:9px;flex:0 1 46%;box-sizing:border-box;text-align:left;text-decoration:none;background:linear-gradient(135deg,#ef476f 0%,#b5173d 52%,#861338 100%);color:#fff;border:1px solid rgba(255,255,255,.65);border-radius:999px;padding:11px 18px;font-size:15px;font-weight:700;line-height:1.3;box-shadow:inset 0 2px 3px rgba(255,255,255,.36),inset 0 -2px 3px rgba(70,0,20,.16),0 5px 12px rgba(145,20,55,.22);print-color-adjust:exact;-webkit-print-color-adjust:exact"><svg aria-hidden="true" viewBox="0 0 24 24" width="25" height="25" style="display:block;flex:0 0 25px" fill="currentColor"><path d="M6.62 10.79a15.05 15.05 0 006.59 6.59l2.2-2.2a1 1 0 011.02-.24c1.12.37 2.33.56 3.57.56a1 1 0 011 1V20a1 1 0 01-1 1C10.61 21 3 13.39 3 4a1 1 0 011-1h3.5a1 1 0 011 1c0 1.24.19 2.45.56 3.57a1 1 0 01-.25 1.02z"/></svg><span style="display:block">কল করুন</span></a>
-        <a class="profile-pdf-whatsapp-button" href="https://wa.me/${branchPhone}?text=%E0%A6%A8%E0%A6%AE%E0%A6%B8%E0%A7%8D%E0%A6%95%E0%A6%BE%E0%A6%B0%2C%20%E0%A6%86%E0%A6%AE%E0%A6%BF%20%E0%A6%AC%E0%A6%BF%E0%A6%AC%E0%A6%BE%E0%A6%B9%20%E0%A6%AC%E0%A6%A8%E0%A7%8D%E0%A6%A7%E0%A6%A8%E0%A7%87%E0%A6%B0%20%E0%A6%8F%E0%A6%95%E0%A6%9F%E0%A6%BF%20%E0%A6%AA%E0%A7%8D%E0%A6%B0%E0%A7%8B%E0%A6%AB%E0%A6%BE%E0%A6%87%E0%A6%B2%20%E0%A6%B8%E0%A6%AE%E0%A7%8D%E0%A6%AA%E0%A6%B0%E0%A7%8D%E0%A6%95%E0%A7%87%20%E0%A6%9C%E0%A6%BE%E0%A6%A8%E0%A6%A4%E0%A7%87%20%E0%A6%9A%E0%A6%BE%E0%A6%87%E0%A5%A4" aria-label="WhatsApp Bibah Bandhan" style="display:flex;align-items:center;justify-content:center;gap:9px;flex:0 1 46%;box-sizing:border-box;text-align:left;text-decoration:none;background:linear-gradient(135deg,#57df8b 0%,#1da85a 48%,#08783d 100%);color:#fff;border:1px solid rgba(255,255,255,.7);border-radius:999px;padding:11px 18px;font-size:15px;font-weight:700;line-height:1.3;box-shadow:inset 0 2px 3px rgba(255,255,255,.4),inset 0 -2px 3px rgba(0,65,28,.18),0 5px 12px rgba(14,130,67,.22);print-color-adjust:exact;-webkit-print-color-adjust:exact"><svg aria-hidden="true" viewBox="0 0 32 32" width="26" height="26" style="display:block;flex:0 0 26px" fill="currentColor"><path d="M16.04 3C8.9 3 3.1 8.75 3.1 15.84c0 2.27.6 4.49 1.74 6.45L3 29l6.9-1.8a13.05 13.05 0 006.13 1.53h.01c7.14 0 12.94-5.75 12.94-12.84A12.77 12.77 0 0016.04 3zm0 23.56h-.01a10.8 10.8 0 01-5.5-1.5l-.4-.23-4.1 1.07 1.1-3.98-.26-.41a10.6 10.6 0 01-1.63-5.67c0-5.91 4.85-10.72 10.81-10.72 2.89 0 5.6 1.12 7.64 3.16a10.62 10.62 0 013.17 7.57c0 5.91-4.85 10.71-10.82 10.71zm5.94-8.02c-.32-.16-1.9-.93-2.2-1.03-.3-.11-.51-.16-.73.16-.21.32-.83 1.03-1.02 1.24-.19.22-.38.24-.7.08-.32-.16-1.35-.49-2.57-1.55-.95-.83-1.59-1.86-1.78-2.18-.19-.32-.02-.49.14-.65.14-.14.32-.38.48-.57.16-.19.21-.32.32-.54.11-.22.06-.4-.03-.56-.08-.16-.73-1.75-1-2.39-.26-.63-.53-.54-.73-.55h-.62c-.22 0-.57.08-.86.4-.3.32-1.13 1.1-1.13 2.69s1.16 3.12 1.32 3.34c.16.22 2.28 3.46 5.52 4.85.77.33 1.37.52 1.84.67.77.24 1.47.21 2.02.13.62-.09 1.9-.77 2.17-1.51.27-.75.27-1.4.19-1.53-.08-.13-.3-.21-.62-.37z"/></svg><span style="display:block">WhatsApp করুন</span></a>
+        <a class="profile-pdf-call-button" href="tel:${escapeAttr(branchContact.tel)}" aria-label="Call Bibah Bandhan" style="display:flex;align-items:center;justify-content:center;gap:9px;flex:0 1 46%;box-sizing:border-box;text-align:left;text-decoration:none;background:linear-gradient(135deg,#ef476f 0%,#b5173d 52%,#861338 100%);color:#fff;border:1px solid rgba(255,255,255,.65);border-radius:999px;padding:11px 18px;font-size:15px;font-weight:700;line-height:1.3;box-shadow:inset 0 2px 3px rgba(255,255,255,.36),inset 0 -2px 3px rgba(70,0,20,.16),0 5px 12px rgba(145,20,55,.22);print-color-adjust:exact;-webkit-print-color-adjust:exact"><svg aria-hidden="true" viewBox="0 0 24 24" width="25" height="25" style="display:block;flex:0 0 25px" fill="currentColor"><path d="M6.62 10.79a15.05 15.05 0 006.59 6.59l2.2-2.2a1 1 0 011.02-.24c1.12.37 2.33.56 3.57.56a1 1 0 011 1V20a1 1 0 01-1 1C10.61 21 3 13.39 3 4a1 1 0 011-1h3.5a1 1 0 011 1c0 1.24.19 2.45.56 3.57a1 1 0 01-.25 1.02z"/></svg><span style="display:block">কল করুন</span></a>
+        <a class="profile-pdf-whatsapp-button" href="https://wa.me/${branchContact.wa}?text=%E0%A6%A8%E0%A6%AE%E0%A6%B8%E0%A7%8D%E0%A6%95%E0%A6%BE%E0%A6%B0%2C%20%E0%A6%86%E0%A6%AE%E0%A6%BF%20%E0%A6%AC%E0%A6%BF%E0%A6%AC%E0%A6%BE%E0%A6%B9%20%E0%A6%AC%E0%A6%A8%E0%A7%8D%E0%A6%A7%E0%A6%A8%E0%A7%87%E0%A6%B0%20%E0%A6%8F%E0%A6%95%E0%A6%9F%E0%A6%BF%20%E0%A6%AA%E0%A7%8D%E0%A6%B0%E0%A7%8B%E0%A6%AB%E0%A6%BE%E0%A6%87%E0%A6%B2%20%E0%A6%B8%E0%A6%AE%E0%A7%8D%E0%A6%AA%E0%A6%B0%E0%A7%8D%E0%A6%95%E0%A7%87%20%E0%A6%9C%E0%A6%BE%E0%A6%A8%E0%A6%A4%E0%A7%87%20%E0%A6%9A%E0%A6%BE%E0%A6%87%E0%A5%A4" aria-label="WhatsApp Bibah Bandhan" style="display:flex;align-items:center;justify-content:center;gap:9px;flex:0 1 46%;box-sizing:border-box;text-align:left;text-decoration:none;background:linear-gradient(135deg,#57df8b 0%,#1da85a 48%,#08783d 100%);color:#fff;border:1px solid rgba(255,255,255,.7);border-radius:999px;padding:11px 18px;font-size:15px;font-weight:700;line-height:1.3;box-shadow:inset 0 2px 3px rgba(255,255,255,.4),inset 0 -2px 3px rgba(0,65,28,.18),0 5px 12px rgba(14,130,67,.22);print-color-adjust:exact;-webkit-print-color-adjust:exact"><svg aria-hidden="true" viewBox="0 0 32 32" width="26" height="26" style="display:block;flex:0 0 26px" fill="currentColor"><path d="M16.04 3C8.9 3 3.1 8.75 3.1 15.84c0 2.27.6 4.49 1.74 6.45L3 29l6.9-1.8a13.05 13.05 0 006.13 1.53h.01c7.14 0 12.94-5.75 12.94-12.84A12.77 12.77 0 0016.04 3zm0 23.56h-.01a10.8 10.8 0 01-5.5-1.5l-.4-.23-4.1 1.07 1.1-3.98-.26-.41a10.6 10.6 0 01-1.63-5.67c0-5.91 4.85-10.72 10.81-10.72 2.89 0 5.6 1.12 7.64 3.16a10.62 10.62 0 013.17 7.57c0 5.91-4.85 10.71-10.82 10.71zm5.94-8.02c-.32-.16-1.9-.93-2.2-1.03-.3-.11-.51-.16-.73.16-.21.32-.83 1.03-1.02 1.24-.19.22-.38.24-.7.08-.32-.16-1.35-.49-2.57-1.55-.95-.83-1.59-1.86-1.78-2.18-.19-.32-.02-.49.14-.65.14-.14.32-.38.48-.57.16-.19.21-.32.32-.54.11-.22.06-.4-.03-.56-.08-.16-.73-1.75-1-2.39-.26-.63-.53-.54-.73-.55h-.62c-.22 0-.57.08-.86.4-.3.32-1.13 1.1-1.13 2.69s1.16 3.12 1.32 3.34c.16.22 2.28 3.46 5.52 4.85.77.33 1.37.52 1.84.67.77.24 1.47.21 2.02.13.62-.09 1.9-.77 2.17-1.51.27-.75.27-1.4.19-1.53-.08-.13-.3-.21-.62-.37z"/></svg><span style="display:block">WhatsApp করুন</span></a>
       </div>
     </div>`;
   setReceiptPrintSize("a4");
@@ -3900,7 +3929,7 @@ function openAgreementPrint(profile) {
   <div class="agreement-field">
     <span>Monthly Income / মাসিক আয়</span>
     <strong>
-      ${escapeHtml(profile.monthlyIncome || "N/A")}
+      ${escapeHtml(profile.income || profile.monthlyIncome || "N/A")}
     </strong>
   </div>
 
@@ -3993,6 +4022,7 @@ function openAgreementPrint(profile) {
     <span>Registration Date / নিবন্ধনের তারিখ</span>
     <strong>
       ${escapeHtml(
+        formatDate(profile.timestamp) ||
         formatDate(profile.registrationDate) ||
         formatDate(profile.createdAt) ||
         new Date().toLocaleDateString("en-IN")
@@ -4435,7 +4465,11 @@ function logout(expired = false) {
   clearInactivityTimer();
   state.session = null;
   state.activeTab = "profiles";
-  document.body.classList.remove("dashboard-mode", "admin-mode", "agent-mode");
+  document.body.classList.remove("dashboard-mode", "admin-mode", "agent-mode", "sa-workspace-active");
+  $("#workspaceSwitchBtn")?.classList.add("hidden");
+  $("#workspaceChooser")?.remove();
+  state.superAdminView = "";
+  state.superAdminProfileRefresh = null;
   $("#dashboardSection").classList.add("hidden");
   $$(".public-view").forEach((element) => element.classList.remove("hidden"));
   window.scrollTo({ top: 0, behavior: "smooth" });
@@ -4485,7 +4519,7 @@ function showMessageModal(message, type = "") {
 
 function normalizeMessage(message) {
   const raw = String(message || "").trim();
-  const isError = /failed|error|required|invalid|delete failed|save failed|login failed|loading failed|update failed|not allowed|expired|সঠিক|দিন/i.test(raw);
+  const isError = /failed|error|required|invalid|delete failed|save failed|login failed|loading failed|update failed|not allowed|expired|সঠিক|দিন|বন্ধ|মেলেনি|সক্রিয় নয়|সক্রিয় নয়|ভুল|অনুমোদিত নয়|অনুমোদিত নয়|২৪ ঘণ্টা|বাকি|যোগাযোগ/i.test(raw);
   const successMap = {
     "Login successful": ["Login Successful", "আপনি সফলভাবে dashboard-এ প্রবেশ করেছেন।"],
     "Logged out": ["লগআউট সম্পন্ন হয়েছে", "আপনি সফলভাবে account থেকে বের হয়েছেন।"],

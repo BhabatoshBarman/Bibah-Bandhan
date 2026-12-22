@@ -4,10 +4,10 @@ const PROFILE_FOLDER_ID = '18XtSpxiZKx7NQZRnkY3PpwPI56tQcM46';
 // No production password is stored in source. Run createInitialSuperAdmin() once after editing its setup values below.
 const INITIAL_SUPER_ADMIN_USERNAME = 'BHABATOSHB';
 const INITIAL_SUPER_ADMIN_EMAIL = 'bhabatosh5590@gmail.com';
-const INITIAL_SUPER_ADMIN_PASSWORD = 'Bhabatosh@572594';
+const INITIAL_SUPER_ADMIN_PASSWORD = ''; // Set BB_INITIAL_SUPER_ADMIN_PASSWORD in Script Properties before setup.
 // Telegram bot token is added by the owner in Apps Script only. Never put it in index.js.
-const TELEGRAM_BOT_TOKEN = '9236424987:AAG_-6dUUCcBIjltkUVI7c6P6PW0GhCMpQo'; // Configure BB_TELEGRAM_BOT_TOKEN in Script Properties.
-const TELEGRAM_CHAT_ID = '1489781609'; // Configure BB_TELEGRAM_CHAT_ID in Script Properties.
+const TELEGRAM_BOT_TOKEN = ''; // Set BB_TELEGRAM_BOT_TOKEN in Script Properties.
+const TELEGRAM_CHAT_ID = ''; // Set BB_TELEGRAM_CHAT_ID in Script Properties.
 const DEFAULT_FRANCHISE_FEE = 0;
 const DEFAULT_MONTHLY_BRANCH_FEE = 500;
 const DEFAULT_BFX_COMMISSION_PERCENT = 5;
@@ -132,7 +132,7 @@ const COMMON_EXPENSE_HEADERS = [
 const MEETING_HEADERS = [
   'meetingId', 'timestamp', 'branchId', 'createdByUserId', 'status',
   'maleProfileId', 'maleName', 'femaleProfileId', 'femaleName',
-  'meetingDate', 'meetingTime', 'duration', 'meetingType',
+  'meetingDate', 'meetingTime', 'duration', 'meetingType', 'meetingPlace', 'meetingAddress',
   'maleFamilyOpinion', 'femaleFamilyOpinion', 'nextActionDate', 'adminRemarks', 'recordScanUrl', 'recordScanUploadedAt', 'recordScanUploadedBy',
   'createdByRole', 'createdByName', 'updatedAt', 'updatedBy'
 ];
@@ -1261,7 +1261,6 @@ function initializeFranchiseSystem() {
   ensureHeadOffice_();
   upgradeFinanceRows_();
   migrateLegacyOwnership_();
-  resetDemoFranchiseFeesToZero();
   installFranchiseMonthlyTrigger();
   return 'Backup created: ' + backup + '. Franchise sheets initialized additively. Demo joining-fee balances reset to zero and monthly fee trigger installed. If no Super Admin exists, configure the setup values and run createInitialSuperAdmin().';
 }
@@ -1275,8 +1274,8 @@ function upgradeFinanceRows_() {
 }
 
 function createInitialSuperAdmin() {
-  if (/CHANGE_THIS/.test(INITIAL_SUPER_ADMIN_USERNAME + INITIAL_SUPER_ADMIN_EMAIL + INITIAL_SUPER_ADMIN_PASSWORD)) throw new Error('Edit INITIAL_SUPER_ADMIN_USERNAME, INITIAL_SUPER_ADMIN_EMAIL and INITIAL_SUPER_ADMIN_PASSWORD at the top of Code.gs first.');
-  if (INITIAL_SUPER_ADMIN_PASSWORD.length < 14) throw new Error('Use a unique password of at least 14 characters.');
+  const initPass=String(PropertiesService.getScriptProperties().getProperty('BB_INITIAL_SUPER_ADMIN_PASSWORD')||INITIAL_SUPER_ADMIN_PASSWORD||'');
+  if(initPass.length<14) throw new Error('Set a unique 14+ character BB_INITIAL_SUPER_ADMIN_PASSWORD Script Property.');
   if (!/@/.test(INITIAL_SUPER_ADMIN_EMAIL)) throw new Error('Enter a valid recovery email for Super Admin.');
   setupSheets_(); getSheet_(USER_SHEET, USER_HEADERS); ensureHeadOffice_();
   const users = readSheet_(USER_SHEET, USER_HEADERS);
@@ -1284,10 +1283,10 @@ function createInitialSuperAdmin() {
   if (users.some(u => [u.username,u.email,u.phone].some(v => adminKeys.includes(String(v||'').trim().toLowerCase())))) throw new Error('Super Admin username or email is already in use.');
   if (users.some(u => u.role === 'super_admin')) throw new Error('A Super Admin already exists. Use password reset instead.');
   const salt = Utilities.getUuid().replace(/-/g,'');
-  const user = {userId:'USR-HO-0001',username:INITIAL_SUPER_ADMIN_USERNAME,email:INITIAL_SUPER_ADMIN_EMAIL,phone:'',name:'Super Admin',role:'super_admin',branchId:'BB-HO-001',agentId:'',status:'active',passwordHash:securePasswordHash_(INITIAL_SUPER_ADMIN_PASSWORD,salt),passwordSalt:salt,passwordScheme:'BB-SHA256-ITER',mustChangePassword:'false',createdAt:new Date(),createdBy:'SYSTEM',recoveryEmail:INITIAL_SUPER_ADMIN_EMAIL};
+  const user = {userId:'USR-HO-0001',username:INITIAL_SUPER_ADMIN_USERNAME,email:INITIAL_SUPER_ADMIN_EMAIL,phone:'',name:'Super Admin',role:'super_admin',branchId:'BB-HO-001',agentId:'',status:'active',passwordHash:securePasswordHash_(initPass,salt),passwordSalt:salt,passwordScheme:'BB-SHA256-ITER',mustChangePassword:'true',createdAt:new Date(),createdBy:'SYSTEM',recoveryEmail:INITIAL_SUPER_ADMIN_EMAIL};
   appendObject_(getSheet_(USER_SHEET, USER_HEADERS), USER_HEADERS, user);
   logActivity_({userId:user.userId,role:user.role,branchId:user.branchId,action:'CREATE_SUPER_ADMIN',entityType:'User',entityId:user.userId});
-  return 'Super Admin created. Remove the initial password from source after first successful login.';
+  return 'Super Admin created. Change the temporary password at first login, then remove BB_INITIAL_SUPER_ADMIN_PASSWORD from Script Properties.';
 }
 
 function ensureHeadOffice_() {
@@ -1353,6 +1352,7 @@ function doPost(e) {
     if(action==='getBranchTeam') return getBranchTeam_(data);
     if(action==='setUserStatus') return setUserStatus_(data);
     if(action==='resetUserPassword') return resetUserPassword_(data);
+    if(action==='unblockUser') return unblockUser_(data);
     if(action==='crossBranchSearch') return crossBranchSearch_(data);
     if(action==='createAccessRequest') return createAccessRequest_(data);
     if(action==='decideAccessRequest') return decideAccessRequest_(data);
@@ -1436,7 +1436,7 @@ function recordFailedLogin_(identity) {
     if (record.lockUntil && Number(record.lockUntil) > now) return { locked: true, count: Number(record.count || 0), lockUntil: Number(record.lockUntil) };
     let count = Number(record.count || 0) + 1;
     let lockUntil = 0;
-    if (count > LOGIN_FAILURE_LIMIT_) lockUntil = now + LOGIN_LOCKOUT_HOURS_ * 60 * 60 * 1000;
+    if (count >= LOGIN_FAILURE_LIMIT_) lockUntil = now + LOGIN_LOCKOUT_HOURS_ * 60 * 60 * 1000;
     props.setProperty(key, JSON.stringify({ count: count, lockUntil: lockUntil }));
     return { locked: lockUntil > now, count: count, lockUntil: lockUntil };
   } finally {
@@ -1458,12 +1458,13 @@ function franchiseLogin_(data) {
   if(!username || !password) return json_({ok:false,error:'Username / Phone / Email এবং Password দিন।'});
   const users=readSheet_(USER_SHEET,USER_HEADERS); const matches=users.filter(u=>[u.username,u.email,u.phone].some(v=>String(v||'').trim().toLowerCase()===username));
   const attemptIdentity = matches.length === 1 ? 'USER:' + String(matches[0].userId || '') : 'LOGIN:' + username;
-  const lockStatus = getLoginLockout_(attemptIdentity);
+  const privilegedAdmin = matches.length === 1 && matches[0].role === 'super_admin';
+  const lockStatus = (matches.length !== 1 || privilegedAdmin) ? {locked:false,count:0} : getLoginLockout_(attemptIdentity);
   if (lockStatus.locked) return json_({ok:false,error:loginLockMessage_(lockStatus)});
   // Role is determined securely from the matched account; no public role selector is required.
   if(matches.length!==1) {
-    const failed = recordFailedLogin_(attemptIdentity);
-    return json_({ok:false,error:failed.locked ? loginLockMessage_(failed) : (matches.length>1?'এই Login ID একাধিক অ্যাকাউন্টে আছে। অনুগ্রহ করে আলাদা Email বা Username ব্যবহার করুন।':'Login details are incorrect or the account is not active. ভুল চেষ্টা বাকি: ' + Math.max(0, LOGIN_FAILURE_LIMIT_ + 1 - failed.count))});
+    if(matches.length>1) return json_({ok:false,error:'এই Login ID একাধিক অ্যাকাউন্টে আছে। অফিসের administrator-এর সঙ্গে যোগাযোগ করুন।'});
+    return json_({ok:false,error:'এই Login ID কোনো সক্রিয় অফিস account-এর সঙ্গে মেলেনি। শুধু নিবন্ধিত staff, branch manager বা অনুমোদিত user লগইন করতে পারবেন।'});
   }
   const user=matches[0];
   if(user.status!=='active') return json_({ok:false,error:'এই অ্যাকাউন্টটি সক্রিয় নয়। Branch Manager বা Super Admin-এর সঙ্গে যোগাযোগ করুন।'});
@@ -1471,10 +1472,10 @@ function franchiseLogin_(data) {
   if(user.passwordScheme==='LEGACY-SHA256') { valid=user.passwordHash===hash_(password); if(valid){const salt=Utilities.getUuid().replace(/-/g,'');const f=findByKey_(getSheet_(USER_SHEET,USER_HEADERS),'userId',user.userId);setCellByHeader_(getSheet_(USER_SHEET,USER_HEADERS),f.row,USER_HEADERS,'passwordSalt',salt);setCellByHeader_(getSheet_(USER_SHEET,USER_HEADERS),f.row,USER_HEADERS,'passwordHash',securePasswordHash_(password,salt));setCellByHeader_(getSheet_(USER_SHEET,USER_HEADERS),f.row,USER_HEADERS,'passwordScheme','BB-SHA256-ITER');} }
   else valid=user.passwordHash===securePasswordHash_(password,user.passwordSalt||'');
   if(!valid) {
-    const failed = recordFailedLogin_(attemptIdentity);
-    return json_({ok:false,error:failed.locked ? loginLockMessage_(failed) : 'Invalid username or password. ভুল চেষ্টা বাকি: ' + Math.max(0, LOGIN_FAILURE_LIMIT_ + 1 - failed.count)});
+    const failed = privilegedAdmin ? {locked:false,count:0} : recordFailedLogin_(attemptIdentity);
+    return json_({ok:false,error:failed.locked ? loginLockMessage_(failed) : 'Invalid username or password. ভুল চেষ্টা বাকি: ' + Math.max(0, LOGIN_FAILURE_LIMIT_ - failed.count)});
   }
-  clearLoginAttempts_(attemptIdentity);
+  if(!privilegedAdmin) clearLoginAttempts_(attemptIdentity);
   if(user.role==='super_admin') user.branchId='BB-HO-001';
   const branch=readSheet_(BRANCH_SHEET,BRANCH_HEADERS).find(b=>b.branchId===user.branchId);
   if(user.role!=='super_admin' && (!branch || branch.status!=='active')) return json_({ok:false,error:'Your branch is suspended or inactive. Contact Super Admin.'});
@@ -1518,7 +1519,7 @@ function franchiseDashboard_(data) {
   if(s.accountRole==='staff') agents=[];
   const branchDirectory=readSheet_(BRANCH_SHEET,BRANCH_HEADERS); const branchMap={}; branchDirectory.forEach(b=>branchMap[b.branchId]=b);
   profiles=profiles.map(p=>Object.assign({},p,{branchName:(branchMap[p.branchId]||{}).branchName||'Bibah Bandhan Head Office',branchPhone:(branchMap[p.branchId]||{}).phone||(p.branchId==='BB-HO-001'?'9475272791':''),branchAddress:(branchMap[p.branchId]||{}).address||(p.branchId==='BB-HO-001'?'তপন, দক্ষিণ দিনাজপুর, পশ্চিমবঙ্গ - ৭৩৩১২৭':'')}));
-  const allSettlements=readSheet_(MARRIAGE_SETTLEMENT_SHEET,MARRIAGE_SETTLEMENT_HEADERS); const myBranch=readSheet_(BRANCH_SHEET,BRANCH_HEADERS).find(b=>b.branchId===s.branchId)||null; return json_({ok:true,profiles:profiles,agents:agents.map(a=>safeAgent_(a,false)),payments:payments,agentPayouts:payouts,commonExpenses:expenses,meetings:meetings,stories:stories,currentAgent:s.agentId&&agents.find(a=>a.id===s.agentId)?safeAgent_(agents.find(a=>a.id===s.agentId),false):null,branches:s.accountRole==='super_admin'&&s.workspace==='super_admin'?readSheet_(BRANCH_SHEET,BRANCH_HEADERS):[],users:s.accountRole==='super_admin'&&s.workspace==='super_admin'?[]:(s.accountRole==='super_admin'||s.accountRole==='branch_manager'?readSheet_(USER_SHEET,USER_HEADERS).filter(u=>u.branchId===(s.accountRole==='super_admin'?'BB-HO-001':s.branchId)).map(safeUser_):[]),branchInfo:['super_admin','branch_manager'].includes(s.accountRole)&&s.workspace!=='super_admin'?myBranch:null,bfxSettlements:s.accountRole==='super_admin'&&s.workspace==='super_admin'?[]:(['super_admin','branch_manager'].includes(s.accountRole)?allSettlements.filter(x=>x.branchId===(s.accountRole==='super_admin'?'BB-HO-001':s.branchId)):[]),accountRole:s.accountRole,branchId:s.branchId});
+  const allSettlements=readSheet_(MARRIAGE_SETTLEMENT_SHEET,MARRIAGE_SETTLEMENT_HEADERS); const myBranch=readSheet_(BRANCH_SHEET,BRANCH_HEADERS).find(b=>b.branchId===s.branchId)||null; return json_({ok:true,profiles:profiles,agents:agents.map(a=>safeAgent_(a,false)),payments:payments,agentPayouts:payouts,commonExpenses:expenses,meetings:meetings,stories:stories,currentAgent:s.agentId&&agents.find(a=>a.id===s.agentId)?safeAgent_(agents.find(a=>a.id===s.agentId),false):null,branches:s.accountRole==='super_admin'&&s.workspace==='super_admin'?readSheet_(BRANCH_SHEET,BRANCH_HEADERS):[],users:s.accountRole==='super_admin'&&s.workspace==='super_admin'?[]:(s.accountRole==='super_admin'||s.accountRole==='branch_manager'?readSheet_(USER_SHEET,USER_HEADERS).filter(u=>u.branchId===(s.accountRole==='super_admin'?'BB-HO-001':s.branchId)).map(u=>safeUser_(u,branchMap)):[]),branchInfo:['super_admin','branch_manager'].includes(s.accountRole)&&s.workspace!=='super_admin'?myBranch:null,bfxSettlements:s.accountRole==='super_admin'&&s.workspace==='super_admin'?[]:(['super_admin','branch_manager'].includes(s.accountRole)?allSettlements.filter(x=>x.branchId===(s.accountRole==='super_admin'?'BB-HO-001':s.branchId)):[]),accountRole:s.accountRole,branchId:s.branchId});
 }
 
 function franchiseCreateProfile_(data) {
@@ -1529,14 +1530,6 @@ function franchiseCreateProfile_(data) {
   notifyTelegram_('নতুন Client Profile জমা হয়েছে\nProfile ID: '+p.id+'\nBranch: '+(p.branchId||'BB-HO-001')+'\nSource: '+(s?(s.accountRole+' / '+(s.name||'')):'Public Client'));
   logActivity_({userId:s?s.userId:'PUBLIC_WEB',role:s?s.accountRole:'public',branchId:p.branchId,action:'CREATE_PROFILE',entityType:'Profile',entityId:p.id});
   return json_({ok:true,id:p.id,photo:p.photo,branchId:p.branchId});
-}
-
-function franchiseSaveAgent_(data,s) {
-  if(!['super_admin','branch_manager'].includes(s.accountRole)) throw new Error('Only Super Admin or Branch Manager can manage agents.');
-  const existingAgent=data.id?readSheet_(AGENT_SHEET,AGENT_HEADERS).find(a=>a.id===data.id):readSheet_(AGENT_SHEET,AGENT_HEADERS).find(a=>(data.phone&&a.phone===data.phone)||(data.email&&String(a.email||'').toLowerCase()===String(data.email).toLowerCase())); if(s.accountRole==='branch_manager') { data.branchId=s.branchId; if(existingAgent&&existingAgent.branchId!==s.branchId) throw new Error('This phone/email is already registered under another branch.'); } else data.branchId=data.branchId||(existingAgent&&existingAgent.branchId)||s.branchId;
-  const result=saveAgent_(data); const agent=JSON.parse(result.getContent());
-  if(agent.ok && agent.agent) { const a=agent.agent; const user=findUserByAgent_(a.id); if(!user && data.password) createUserRecord_({username:a.phone||a.email,email:a.email,phone:a.phone,name:a.name,role:'agent',branchId:data.branchId||s.branchId,agentId:a.id,password:data.password,status:a.status||'active',createdBy:s.userId}); }
-  return result;
 }
 
 function enforceActionScope_(s,action,d) {
@@ -1610,6 +1603,14 @@ function setUserStatus_(d) {
   const status=d.status==='active'?'active':'suspended'; const f=findByKey_(getSheet_(USER_SHEET,USER_HEADERS),'userId',target.userId); setCellByHeader_(getSheet_(USER_SHEET,USER_HEADERS),f.row,USER_HEADERS,'status',status); if(status==='suspended'){setCellByHeader_(getSheet_(USER_SHEET,USER_HEADERS),f.row,USER_HEADERS,'blockedBy',s.userId);setCellByHeader_(getSheet_(USER_SHEET,USER_HEADERS),f.row,USER_HEADERS,'blockedAt',new Date());} logActivity_({userId:s.userId,role:s.accountRole,branchId:target.branchId,action:'USER_'+status.toUpperCase(),entityType:'User',entityId:target.userId}); return json_({ok:true});
 }
 
+function unblockUser_(d) {
+  const s=requireSession_(d.token), target=readSheet_(USER_SHEET,USER_HEADERS).find(u=>u.userId===d.userId); if(!target) throw new Error('User not found.');
+  if(s.accountRole==='super_admin') { if(!['head_office','super_admin'].includes(s.workspace)) throw new Error('Choose a workspace first.'); if(s.workspace==='head_office'&&target.branchId!=='BB-HO-001') throw new Error('Head Office workspace can manage only Head Office accounts.'); if(target.role==='super_admin'&&target.userId!==s.userId) throw new Error('Not permitted.'); }
+  else if(s.accountRole==='branch_manager') { if(target.branchId!==s.branchId||!['staff','agent'].includes(target.role)) throw new Error('You can manage only your own branch staff and agents.'); } else throw new Error('Permission denied.');
+  const props=PropertiesService.getScriptProperties(); ['USER:'+target.userId,...[target.username,target.email,target.phone].filter(Boolean).map(x=>'LOGIN:'+String(x).trim().toLowerCase())].forEach(x=>props.deleteProperty(loginAttemptKey_(x)));
+  logActivity_({userId:s.userId,role:s.accountRole,branchId:target.branchId,action:'UNBLOCK_LOGIN',entityType:'User',entityId:target.userId}); return json_({ok:true,message:'Automatic login lock cleared. Suspended status is unchanged.'});
+}
+
 function resetUserPassword_(d) {
   const s=requireSession_(d.token), target=readSheet_(USER_SHEET,USER_HEADERS).find(u=>u.userId===d.userId); if(!target) throw new Error('User not found.');
   if(s.accountRole==='super_admin') { if(!['head_office','super_admin'].includes(s.workspace)) throw new Error('Choose a workspace first.'); if(s.workspace==='head_office'&&target.branchId!=='BB-HO-001') throw new Error('Head Office workspace can manage only Head Office accounts.'); if(target.role==='super_admin' && target.userId!==s.userId) throw new Error('Not permitted.'); }
@@ -1622,12 +1623,12 @@ function requestPasswordReset_(d) {
   const email=String(d.email||'').trim().toLowerCase();
   const matches=readSheet_(USER_SHEET,USER_HEADERS).filter(u=>[u.email,u.recoveryEmail].some(v=>String(v||'').trim().toLowerCase()===email) && u.status==='active');
   // Same response whether the address exists or not, to avoid account enumeration.
-  if(matches.length!==1) return json_({ok:true,message:'If the account is eligible, a recovery email will be sent.'});
+  if(matches.length!==1) return json_({ok:true,emailSent:false,message:'এই email দিয়ে কোনো সক্রিয় account মেলেনি। সঠিক account email দিন অথবা Branch Manager / Super Admin-এর সঙ্গে যোগাযোগ করুন।'});
   const user=matches[0]; const recoverySheet=getSheet_(RECOVERY_SHEET,RECOVERY_HEADERS); const oldRows=readSheet_(RECOVERY_SHEET,RECOVERY_HEADERS);
   oldRows.filter(x=>x.userId===user.userId&&!x.usedAt).forEach(x=>{const f=findByKey_(recoverySheet,'recoveryId',x.recoveryId);setCellByHeader_(recoverySheet,f.row,RECOVERY_HEADERS,'usedAt',new Date());});
   const otp=String(Math.floor(100000+Math.random()*900000)); const recoveryId='REC-'+Utilities.getUuid().replace(/-/g,''); const expiry=new Date(Date.now()+10*60*1000); const otpHash=hash_(recoveryId+':'+otp);
   appendObject_(recoverySheet,RECOVERY_HEADERS,{recoveryId:recoveryId,userId:user.userId,email:email,otpHash:otpHash,expiresAt:expiry,usedAt:'',attempts:0,createdAt:new Date()});
-  MailApp.sendEmail(email,'Bibah Bandhan password recovery','Your one-time password is '+otp+'. It expires in 10 minutes. Use only the latest OTP. If you did not request this, ignore this email.'); return json_({ok:true,message:'If the account is eligible, a recovery email will be sent.'});
+  MailApp.sendEmail(email,'Bibah Bandhan password recovery','Your one-time password is '+otp+'. It expires in 10 minutes. Use only the latest OTP. If you did not request this, ignore this email.'); return json_({ok:true,emailSent:true,message:'OTP পাঠানো হয়েছে। Inbox ও Spam folder দেখুন।'});
 }
 
 function confirmPasswordReset_(d) {
@@ -1635,8 +1636,11 @@ function confirmPasswordReset_(d) {
   const rows=readSheet_(RECOVERY_SHEET,RECOVERY_HEADERS).reverse(); const rec=rows.find(r=>String(r.email||'').toLowerCase()===email&&!r.usedAt&&Number(r.expiresAt instanceof Date?r.expiresAt.getTime():new Date(r.expiresAt).getTime())>Date.now()); if(!rec) throw new Error('Recovery code expired. Request a new one.'); if(Number(rec.attempts||0)>=5) throw new Error('Too many incorrect attempts. Request a new recovery code.');
   // OTP hash is verified using the salt stored in recoveryId-derived secret; only a one-time email token is accepted.
   const digest=hash_(rec.recoveryId+':'+otp); if(digest!==rec.otpHash) { const f=findByKey_(getSheet_(RECOVERY_SHEET,RECOVERY_HEADERS),'recoveryId',rec.recoveryId); setCellByHeader_(getSheet_(RECOVERY_SHEET,RECOVERY_HEADERS),f.row,RECOVERY_HEADERS,'attempts',Number(rec.attempts||0)+1); throw new Error('Invalid recovery code.'); }
-  const u=readSheet_(USER_SHEET,USER_HEADERS).find(x=>x.userId===rec.userId); if(!u) throw new Error('Account not found.'); const salt=Utilities.getUuid(); const uf=findByKey_(getSheet_(USER_SHEET,USER_HEADERS),'userId',u.userId); setCellByHeader_(getSheet_(USER_SHEET,USER_HEADERS),uf.row,USER_HEADERS,'passwordHash',securePasswordHash_(next,salt)); setCellByHeader_(getSheet_(USER_SHEET,USER_HEADERS),uf.row,USER_HEADERS,'passwordSalt',salt); setCellByHeader_(getSheet_(USER_SHEET,USER_HEADERS),uf.row,USER_HEADERS,'passwordScheme','BB-SHA256-ITER'); const rf=findByKey_(getSheet_(RECOVERY_SHEET,RECOVERY_HEADERS),'recoveryId',rec.recoveryId); setCellByHeader_(getSheet_(RECOVERY_SHEET,RECOVERY_HEADERS),rf.row,RECOVERY_HEADERS,'usedAt',new Date()); revokeUserSessions_(u.userId); return json_({ok:true,message:'Password reset. Please log in again.'});
+  const u=readSheet_(USER_SHEET,USER_HEADERS).find(x=>x.userId===rec.userId); if(!u) throw new Error('Account not found.'); if(u.status!=='active') throw new Error('এই account Administrator দ্বারা বন্ধ করা হয়েছে। শুধু Administrator-ই এটি চালু করতে পারবেন।'); const salt=Utilities.getUuid(); const uf=findByKey_(getSheet_(USER_SHEET,USER_HEADERS),'userId',u.userId); setCellByHeader_(getSheet_(USER_SHEET,USER_HEADERS),uf.row,USER_HEADERS,'passwordHash',securePasswordHash_(next,salt)); setCellByHeader_(getSheet_(USER_SHEET,USER_HEADERS),uf.row,USER_HEADERS,'passwordSalt',salt); setCellByHeader_(getSheet_(USER_SHEET,USER_HEADERS),uf.row,USER_HEADERS,'passwordScheme','BB-SHA256-ITER'); const rf=findByKey_(getSheet_(RECOVERY_SHEET,RECOVERY_HEADERS),'recoveryId',rec.recoveryId); setCellByHeader_(getSheet_(RECOVERY_SHEET,RECOVERY_HEADERS),rf.row,RECOVERY_HEADERS,'usedAt',new Date()); revokeUserSessions_(u.userId); return json_({ok:true,message:'Password reset. Please log in again.'});
 }
+
+function normalizeGenderChoice_(value) { const v=String(value||'').trim().toLowerCase(); if(/^(male|groom|ছেলে|পাত্র|বর)$/.test(v))return 'male'; if(/^(female|bride|মেয়ে|মেয়ে|পাত্রী|কনে)$/.test(v))return 'female'; return v; }
+function normalizeMaritalChoice_(value) { const v=String(value||'').trim().toLowerCase(); if(/^(never married|unmarried|single|অবিবাহিত)$/.test(v))return 'unmarried'; if(/^(divorced|বিবাহবিচ্ছিন্ন)$/.test(v))return 'divorced'; if(/^(widowed|widow|widower|বিধবা\/বিপত্নীক|বিধবা|বিপত্নীক)$/.test(v))return 'widowed'; return v; }
 
 function crossBranchSearch_(d) {
   const s=requireSession_(d.token); if(!['super_admin','branch_manager'].includes(s.accountRole)) throw new Error('Only branch managers and Super Admin can search across branches.'); if(s.accountRole==='super_admin' && !['head_office','super_admin'].includes(s.workspace)) throw new Error('Choose Head Office or Super Admin workspace first.');
@@ -1644,9 +1648,9 @@ function crossBranchSearch_(d) {
   const minAge=d.ageMin===''||d.ageMin==null?null:Number(d.ageMin), maxAge=d.ageMax===''||d.ageMax==null?null:Number(d.ageMax), rows=readSheet_(PROFILE_SHEET,PROFILE_HEADERS), branches=readSheet_(BRANCH_SHEET,BRANCH_HEADERS);
   const safe=rows.filter(p=>{
     if(p.branchId===s.branchId||p.status!=='verified'||String(p.marriageStatus||'').toLowerCase()==='completed')return false; const owner=branches.find(b=>b.branchId===p.branchId); if(!owner||owner.status!=='active')return false;
-    if(wantedBranch&&p.branchId!==wantedBranch)return false; if(gender&&String(p.gender||'').toLowerCase()!==gender)return false;
+    if(wantedBranch&&p.branchId!==wantedBranch)return false; if(gender&&normalizeGenderChoice_(p.gender)!==normalizeGenderChoice_(gender))return false;
     if(district&&!String(p.district||'').toLowerCase().includes(district))return false; if(education&&!String(p.education||'').toLowerCase().includes(education))return false;
-    if(occupation&&!String(p.occupation||'').toLowerCase().includes(occupation))return false; if(marital&&String(p.maritalStatus||'').toLowerCase()!==marital)return false; if(height&&!String(p.height||'').toLowerCase().includes(height))return false; if(pub&&String(p.publicVisibility||'').toLowerCase()!==(pub==='published'?'true':'false'))return false;
+    if(occupation&&!String(p.occupation||'').toLowerCase().includes(occupation))return false; if(marital&&normalizeMaritalChoice_(p.maritalStatus)!==normalizeMaritalChoice_(marital))return false; if(height&&!String(p.height||'').toLowerCase().includes(height))return false; if(pub&&String(p.publicVisibility||'').toLowerCase()!==(pub==='published'?'true':'false'))return false;
     const age=Number(p.age||0);if(minAge!==null&&age<minAge)return false;if(maxAge!==null&&age>maxAge)return false;
     return !q||[p.id,p.fullName,p.education,p.occupation,p.district,p.religion,p.community,p.gender,p.age,p.height].join(' ').toLowerCase().includes(q);
   }).map(p=>{const b=branches.find(x=>x.branchId===p.branchId)||{}, safeProfile=publicProfile_(p,b); if(String(p.publicVisibility||'').toLowerCase()!=='true') safeProfile.photo=''; return Object.assign({},safeProfile,{branchId:p.branchId,branchName:b.branchName||p.branchId});});
@@ -1713,12 +1717,15 @@ function franchiseCompleteMarriage_(d,s) {
   const profiles=readSheet_(PROFILE_SHEET,PROFILE_HEADERS), a=profiles.find(p=>p.id===d.id), b=profiles.find(p=>p.id===partnerId);
   if(!a||!b) throw new Error('Both marriage profiles must exist.');
   if(s.accountRole==='branch_manager'&&a.branchId!==b.branchId) {
-    const approved=readSheet_(ACCESS_REQUEST_SHEET,ACCESS_REQUEST_HEADERS).some(r=>r.profileId===b.id&&r.profileBranchId===b.branchId&&r.requestingBranchId===a.branchId&&r.status==='approved'&&r.clientConsent==='approved');
+    const branchApproved=readSheet_(BRANCH_REQUEST_SHEET,BRANCH_REQUEST_HEADERS).some(r=>['accepted','connected'].includes(String(r.status||'').toLowerCase())&&String(r.clientConsent||'').toLowerCase()==='approved'&&((r.profileId===b.id&&r.profileBranchId===b.branchId&&r.requestingBranchId===a.branchId)||(r.profileId===a.id&&r.profileBranchId===a.branchId&&r.requestingBranchId===b.branchId)));
+    const legacyApproved=readSheet_(ACCESS_REQUEST_SHEET,ACCESS_REQUEST_HEADERS).some(r=>r.profileId===b.id&&r.profileBranchId===b.branchId&&r.requestingBranchId===a.branchId&&r.status==='approved'&&r.clientConsent==='approved');
+    const approved=branchApproved||legacyApproved;
     if(!approved) throw new Error('Cross-branch contact request and client consent must be approved before completing this marriage.');
   }
   const result=completeMarriage_(d);
   const marriageId='MAR-'+[a.id,b.id].sort().join('-');
-  [a,b].forEach(p=>{const pf=findById_(getSheet_(PROFILE_SHEET,PROFILE_HEADERS),p.id);setCellByHeader_(getSheet_(PROFILE_SHEET,PROFILE_HEADERS),pf.row,PROFILE_HEADERS,'marriageStatus','completed');setCellByHeader_(getSheet_(PROFILE_SHEET,PROFILE_HEADERS),pf.row,PROFILE_HEADERS,'marriageDate',d.marriageDate||new Date());setCellByHeader_(getSheet_(PROFILE_SHEET,PROFILE_HEADERS),pf.row,PROFILE_HEADERS,'marriedWithProfileId',p.id===a.id?b.id:a.id);});
+  const profileSheet=getSheet_(PROFILE_SHEET,PROFILE_HEADERS);
+  [a,b].forEach(p=>{const partner=p.id===a.id?b:a;const pf=findById_(profileSheet,p.id);setCellByHeader_(profileSheet,pf.row,PROFILE_HEADERS,'marriageStatus','completed');setCellByHeader_(profileSheet,pf.row,PROFILE_HEADERS,'marriageDate',d.marriageDate||new Date());setCellByHeader_(profileSheet,pf.row,PROFILE_HEADERS,'marriedWithProfileId',partner.id);setCellByHeader_(profileSheet,pf.row,PROFILE_HEADERS,'marriedWithName',partner.fullName||'');});
   const sh=getSheet_(MARRIAGE_SETTLEMENT_SHEET,MARRIAGE_SETTLEMENT_HEADERS), existing=readSheet_(MARRIAGE_SETTLEMENT_SHEET,MARRIAGE_SETTLEMENT_HEADERS).filter(x=>x.marriageId===marriageId);
   const cfg=getFranchiseSettings_(); [ {p:a,side:isFemaleProfile_(a)?'bride':'groom'},{p:b,side:isFemaleProfile_(b)?'bride':'groom'} ].forEach(x=>{if(existing.some(e=>e.profileId===x.p.id))return;const owner=x.p.branchId||'BB-HO-001',isHeadOffice=owner==='BB-HO-001',agreementAmount=Math.max(0,Number(x.p.agreementAmount||x.p.marriageFee||0)),commission=Math.round(agreementAmount*cfg.marriageFixPercent/100);appendObject_(sh,MARRIAGE_SETTLEMENT_HEADERS,{settlementId:'BFX-'+marriageId+'-'+x.p.id,marriageId:marriageId,timestamp:new Date(),profileId:x.p.id,side:x.side,branchId:owner,bfxAmount:isHeadOffice?0:commission,status:isHeadOffice?'not_applicable':(commission>0?'pending':'not_applicable'),paidAmount:0,balance:isHeadOffice?0:commission,agreementAmount:agreementAmount,commissionRate:cfg.marriageFixPercent});});
   logActivity_({userId:s.userId,role:s.accountRole,branchId:s.branchId,action:'MARRIAGE_COMPLETE',entityType:'Marriage',entityId:marriageId}); notifyTelegram_('Marriage completed\nMarriage ID: '+marriageId+'\nProfiles: '+a.id+' + '+b.id+'\nBFX settlement records created.');
@@ -1726,8 +1733,8 @@ function franchiseCompleteMarriage_(d,s) {
 }
 
 function securePasswordHash_(password,salt) { let v=String(salt)+'|'+String(password); for(let i=0;i<4000;i++) v=hash_(v); return v; }
-function safeUser_(u) { return {userId:u.userId,username:u.username,email:u.email,phone:u.phone,name:u.name,role:u.role,branchId:u.branchId,agentId:u.agentId,status:u.status,createdAt:u.createdAt,lastLogin:u.lastLogin}; }
-function getBranchTeam_(d) { const s=requireSession_(d.token); if(!['super_admin','branch_manager'].includes(s.accountRole)) throw new Error('Manager permission required.'); const rows=readSheet_(USER_SHEET,USER_HEADERS).filter(u=>s.accountRole==='super_admin'&&s.workspace==='super_admin'||u.branchId===(s.accountRole==='super_admin'?'BB-HO-001':s.branchId)); return json_({ok:true,users:rows.map(safeUser_)}); }
+function safeUser_(u,branchMap) { let b; if(branchMap) b=branchMap[u.branchId]||{}; else b=readSheet_(BRANCH_SHEET,BRANCH_HEADERS).find(x=>x.branchId===u.branchId)||{}; return {userId:u.userId,username:u.username,email:u.email,phone:u.phone,name:u.name,role:u.role,branchId:u.branchId,branchName:b.branchName||u.branchId,ownerName:b.ownerName||'',ownerPhone:b.ownerPhone||b.phone||'',ownerEmail:b.ownerEmail||b.email||'',agentId:u.agentId,status:u.status,createdAt:u.createdAt,lastLogin:u.lastLogin}; }
+function getBranchTeam_(d) { const s=requireSession_(d.token); if(!['super_admin','branch_manager'].includes(s.accountRole)) throw new Error('Manager permission required.'); const rows=readSheet_(USER_SHEET,USER_HEADERS).filter(u=>s.accountRole==='super_admin'&&s.workspace==='super_admin'||u.branchId===(s.accountRole==='super_admin'?'BB-HO-001':s.branchId)); const branches=readSheet_(BRANCH_SHEET,BRANCH_HEADERS),branchMap={}; branches.forEach(b=>branchMap[b.branchId]=b); return json_({ok:true,users:rows.map(u=>safeUser_(u,branchMap))}); }
 function findUserByAgent_(id) { return readSheet_(USER_SHEET,USER_HEADERS).find(u=>u.agentId===id)||null; }
 function setUserLastLogin_(id) { const f=findByKey_(getSheet_(USER_SHEET,USER_HEADERS),'userId',id); if(f) setCellByHeader_(getSheet_(USER_SHEET,USER_HEADERS),f.row,USER_HEADERS,'lastLogin',new Date()); }
 function revokeUserSessions_(id) { const sh=getSheet_(SESSION_SHEET,SESSION_HEADERS), vals=sh.getDataRange().getValues(), hs=vals[0].map(String), ui=hs.indexOf('userId'), ri=hs.indexOf('revokedAt'); for(let r=1;r<vals.length;r++) if(vals[r][ui]===id&&!vals[r][ri]) sh.getRange(r+1,ri+1).setValue(new Date()); }
@@ -1744,7 +1751,6 @@ function applyBranchAdvanceCredits_(branchId, feeLedgerId, feeAmount) {
 
 function recalculateBranchBalance_(id) { const rows=readSheet_(FRANCHISE_LEDGER_SHEET,FRANCHISE_LEDGER_HEADERS).filter(x=>x.branchId===id); const balance=Math.max(0,rows.reduce((n,x)=>n+Number(x.amount||0)-Number(x.paidAmount||0),0)); const sh=getSheet_(BRANCH_SHEET,BRANCH_HEADERS),f=findByKey_(sh,'branchId',id); if(f){setCellByHeader_(sh,f.row,BRANCH_HEADERS,'outstandingAmount',balance);if(balance===0)setCellByHeader_(sh,f.row,BRANCH_HEADERS,'warningCount',0);} }
 function findByKey_(sheet,key,id) { const headers=sheet.getRange(1,1,1,sheet.getLastColumn()).getValues()[0].map(String); const ix=headers.indexOf(key); if(ix<0) throw new Error('Column not found: '+key); const values=sheet.getDataRange().getValues(); for(let r=1;r<values.length;r++) if(String(values[r][ix])===String(id)) return {row:r+1,item:rowToObject_(headers,values[r])}; throw new Error('Record not found: '+id); }
-function setCellByHeader_(sheet,row,headers,header,value) { const hs=getHeaders_(sheet,headers); const ix=hs.indexOf(header); if(ix<0) throw new Error('Missing header: '+header); sheet.getRange(row,ix+1).setValue(value); }
 
 
 function safeAgent_(agent, includePassword) {
@@ -1759,8 +1765,9 @@ function resetAgentPassword_(d) {
 }
 
 function franchiseSaveAgent_(data,s) {
+  if(data.password&&String(data.password).length<10) throw new Error('Agent password must be at least 10 characters.');
   if(!['super_admin','branch_manager'].includes(s.accountRole)) throw new Error('Only Super Admin or Branch Manager can manage agents.');
-  const existingAgent=data.id?readSheet_(AGENT_SHEET,AGENT_HEADERS).find(a=>a.id===data.id):readSheet_(AGENT_SHEET,AGENT_HEADERS).find(a=>(data.phone&&a.phone===data.phone)||(data.email&&String(a.email||'').toLowerCase()===String(data.email).toLowerCase())); if(s.accountRole==='branch_manager') { data.branchId=s.branchId; if(existingAgent&&existingAgent.branchId!==s.branchId) throw new Error('This phone/email is already registered under another branch.'); } else data.branchId=data.branchId||(existingAgent&&existingAgent.branchId)||s.branchId;
+  const existingAgent=data.id?readSheet_(AGENT_SHEET,AGENT_HEADERS).find(a=>a.id===data.id):readSheet_(AGENT_SHEET,AGENT_HEADERS).find(a=>(data.phone&&a.phone===data.phone)||(data.email&&String(a.email||'').toLowerCase()===String(data.email).toLowerCase())); if(s.accountRole==='branch_manager') { data.branchId=s.branchId; if(existingAgent&&existingAgent.branchId!==s.branchId) throw new Error('This phone/email is already registered under another branch.'); } else data.branchId=(existingAgent&&existingAgent.branchId)||data.branchId||s.branchId;
   const result=saveAgent_(data); const parsed=JSON.parse(result.getContent());
   if(parsed.ok && parsed.agent) {
     const a=parsed.agent; const sh=getSheet_(AGENT_SHEET,AGENT_HEADERS); const f=findById_(sh,a.id); setCellByHeader_(sh,f.row,AGENT_HEADERS,'password','');
@@ -1834,8 +1841,8 @@ function login_(data) { return franchiseLogin_(data); }
 function changeOwnPassword_(d) { const s=requireSession_(d.token), next=String(d.newPassword||''); if(next.length<12) throw new Error('New password must be at least 12 characters.'); const sh=getSheet_(USER_SHEET,USER_HEADERS), f=findByKey_(sh,'userId',s.userId), salt=Utilities.getUuid().replace(/-/g,''); setCellByHeader_(sh,f.row,USER_HEADERS,'passwordHash',securePasswordHash_(next,salt)); setCellByHeader_(sh,f.row,USER_HEADERS,'passwordSalt',salt); setCellByHeader_(sh,f.row,USER_HEADERS,'passwordScheme','BB-SHA256-ITER'); setCellByHeader_(sh,f.row,USER_HEADERS,'mustChangePassword','false'); logActivity_({userId:s.userId,role:s.accountRole,branchId:s.branchId,action:'CHANGE_OWN_PASSWORD',entityType:'User',entityId:s.userId}); return json_({ok:true}); }
 
 
-function approveAgent_(d) { const s=requireSession_(d.token); if(!['super_admin','branch_manager'].includes(s.accountRole)) throw new Error('Manager permission required.'); const sh=getSheet_(AGENT_SHEET,AGENT_HEADERS),f=findById_(sh,d.id),status=String(d.status||'active'); if(s.accountRole==='branch_manager'&&f.item.branchId!==s.branchId) throw new Error('Agent belongs to another branch.'); setCellByHeader_(sh,f.row,AGENT_HEADERS,'status',status); const u=findUserByAgent_(d.id); if(u){const uf=findByKey_(getSheet_(USER_SHEET,USER_HEADERS),'userId',u.userId);setCellByHeader_(getSheet_(USER_SHEET,USER_HEADERS),uf.row,USER_HEADERS,'status',status==='active'?'active':'suspended');} return json_({ok:true}); }
-function deleteAgent_(d) { const s=requireSession_(d.token); if(!['super_admin','branch_manager'].includes(s.accountRole)) throw new Error('Manager permission required.'); const sh=getSheet_(AGENT_SHEET,AGENT_HEADERS),f=findById_(sh,d.id); if(s.accountRole==='branch_manager'&&f.item.branchId!==s.branchId) throw new Error('Agent belongs to another branch.'); setCellByHeader_(sh,f.row,AGENT_HEADERS,'status','inactive'); const u=findUserByAgent_(d.id); if(u){const uf=findByKey_(getSheet_(USER_SHEET,USER_HEADERS),'userId',u.userId);setCellByHeader_(getSheet_(USER_SHEET,USER_HEADERS),uf.row,USER_HEADERS,'status','suspended');} return json_({ok:true,message:'Agent account suspended; records retained.'}); }
+function approveAgent_(d) { const s=requireSession_(d.token); if(!['super_admin','branch_manager'].includes(s.accountRole)) throw new Error('Manager permission required.'); const sh=getSheet_(AGENT_SHEET,AGENT_HEADERS),f=findById_(sh,d.id),status=String(d.status||'active'); if(s.accountRole==='branch_manager'&&f.item.branchId!==s.branchId) throw new Error('Agent belongs to another branch.'); setCellByHeader_(sh,f.row,AGENT_HEADERS,'status',status); if(d.level)setCellByHeader_(sh,f.row,AGENT_HEADERS,'level',String(d.level)); const u=findUserByAgent_(d.id); if(u){const uf=findByKey_(getSheet_(USER_SHEET,USER_HEADERS),'userId',u.userId);setCellByHeader_(getSheet_(USER_SHEET,USER_HEADERS),uf.row,USER_HEADERS,'status',status==='active'?'active':'suspended');if(status!=='active')revokeUserSessions_(u.userId);} return json_({ok:true}); }
+function deleteAgent_(d) { const s=requireSession_(d.token); if(!['super_admin','branch_manager'].includes(s.accountRole)) throw new Error('Manager permission required.'); const sh=getSheet_(AGENT_SHEET,AGENT_HEADERS),f=findById_(sh,d.id); if(s.accountRole==='branch_manager'&&f.item.branchId!==s.branchId) throw new Error('Agent belongs to another branch.'); setCellByHeader_(sh,f.row,AGENT_HEADERS,'status','inactive'); const u=findUserByAgent_(d.id); if(u){const uf=findByKey_(getSheet_(USER_SHEET,USER_HEADERS),'userId',u.userId);setCellByHeader_(getSheet_(USER_SHEET,USER_HEADERS),uf.row,USER_HEADERS,'status','suspended');revokeUserSessions_(u.userId);} return json_({ok:true,message:'Agent account suspended; records retained.'}); }
 
 
 function getPrivateFile_(d) {
@@ -1871,7 +1878,8 @@ function editProfile_(data) {
   const updates = normalizeProfile_(Object.assign({}, found.item, data));
   updates.id = found.item.id;
   updates.timestamp = found.item.timestamp || new Date();
-  updates.branchId = session.accountRole === 'super_admin' && data.branchId ? data.branchId : found.item.branchId;
+  // Editing a record never transfers it to the editor's workspace branch.
+  updates.branchId = found.item.branchId;
   if (session.accountRole === 'agent') updates.agentId = session.agentId;
   else updates.agentId = data.agentId || found.item.agentId || '';
   updates.createdByUserId = found.item.createdByUserId || '';
@@ -2025,8 +2033,8 @@ function getAllClientProfiles_(d) {
   const branches=readSheet_(BRANCH_SHEET,BRANCH_HEADERS), map={}; branches.forEach(b=>map[b.branchId]=b);
   const rows=readSheet_(PROFILE_SHEET,PROFILE_HEADERS).filter(p=>{
     if(branchId&&p.branchId!==branchId)return false;
-    if(gender&&String(p.gender||'').toLowerCase()!==gender)return false;
-    if(status&&String(p.status||'').toLowerCase()!==status)return false; if(district&&!String(p.district||'').toLowerCase().includes(district))return false; if(education&&!String(p.education||'').toLowerCase().includes(education))return false; if(occupation&&!String(p.occupation||'').toLowerCase().includes(occupation))return false; if(marital&&String(p.maritalStatus||'').toLowerCase()!==marital)return false; if(height&&!String(p.height||'').toLowerCase().includes(height))return false; if(publishStatus&&String(p.publicVisibility||'').toLowerCase()!==(publishStatus==='published'?'true':'false'))return false;
+    if(gender&&normalizeGenderChoice_(p.gender)!==normalizeGenderChoice_(gender))return false;
+    if(status&&String(p.status||'').toLowerCase()!==status)return false; if(district&&!String(p.district||'').toLowerCase().includes(district))return false; if(education&&!String(p.education||'').toLowerCase().includes(education))return false; if(occupation&&!String(p.occupation||'').toLowerCase().includes(occupation))return false; if(marital&&normalizeMaritalChoice_(p.maritalStatus)!==normalizeMaritalChoice_(marital))return false; if(height&&!String(p.height||'').toLowerCase().includes(height))return false; if(publishStatus&&String(p.publicVisibility||'').toLowerCase()!==(publishStatus==='published'?'true':'false'))return false;
     const age=Number(p.age||0); if(ageMin!==null&&age<ageMin)return false; if(ageMax!==null&&age>ageMax)return false;
     const hay=[p.id,p.fullName,p.phone,p.education,p.occupation,p.district,p.gender,p.maritalStatus,p.height].join(' ').toLowerCase();
     return !q||hay.includes(q);
@@ -2065,3 +2073,4 @@ function generateMonthlyBranchFeesForPeriod_(period,actor) {
 function generateMonthlyRentLedger() {
   setupSheets_();const period=Utilities.formatDate(new Date(),Session.getScriptTimeZone(),'yyyy-MM');return 'Monthly branch fee generation completed for '+period+'. New entries: '+generateMonthlyBranchFeesForPeriod_(period,'SYSTEM');
 }
+

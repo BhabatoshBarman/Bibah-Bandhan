@@ -2989,7 +2989,6 @@
     font-size:24px;
 }
 
-}
       .mobile-bottom-nav { display: grid; }
       .mobile-bottom-nav {
         gap: 4px;
@@ -3088,7 +3087,7 @@
       .brand-mark { width: 154px !important; height: 52px !important; }
       .hero { padding-top: 14px !important; }
       .hero-slideshow { aspect-ratio: 16 / 10; }
-      .hero-seo-copy { margin-top: 10px; padding: 9px 12px; }
+      .hero-seo-copy { margin-top: 10px; padding: 9px 12px; white-space: normal; flex-direction: column; gap: 6px; }
       .hero-seo-copy h1 { font-size: .95rem; line-height: 1.45; }
     }
     #quickSearch.filters {
@@ -3152,7 +3151,7 @@
       .hero-floating-profile span { font-size: .92rem; }
       .hero-floating-profile small { display: none; }
     }
-    .receipt-actions select { display: none !important; }
+    .receipt-actions select:not(#receiptSize) { display: none !important; }
     .agreement-paper {
       width: 190mm !important;
       min-height: 277mm !important;
@@ -4951,7 +4950,7 @@ input,select,textarea{border-radius:12px!important}
 
 
 <style id="bb-mobile-bottom-nav-redesign">
-  @media (max-width: 768px) {
+  @media (max-width: 620px) {
     .mobile-bottom-nav {
       display: grid !important;
       grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
@@ -5032,1455 +5031,6 @@ input,select,textarea{border-radius:12px!important}
   }
 </style>
 
-</head>
-<body class="bn protect-page">
-  <header class="topbar">
-    <div class="container nav">
-      <a class="brand" href="#home">
-        <span class="brand-mark"><img class="brand-logo" src="https://bibah-bandhan.com/bibah-bandhan-logo.png" alt="বিবাহ বন্ধন logo"></span>
-        <span class="brand-text-hidden">বিবাহ বন্ধন</span>
-      </a>
-      <nav class="nav-links" aria-label="Main navigation">
-        <a href="profile.html">Profiles</a>
-        <a href="#about">About</a>
-        <a href="#stories">Stories</a>
-        <a href="#contact">Contact</a>
-        <a href="support.html">Support</a>
-        <a href="legal.html">Legal</a>
-        <button class="btn btn-soft" type="button" data-open-login="login"><i class="fa-solid fa-right-to-bracket"></i>Office Login</button>
-        <button type="button" class="btn btn-primary" style="color: #ffffff;" data-open-profile>প্রোফাইল তৈরি</button>
-      </nav>
-    </div>
-  </header>
-
-  <main id="home">
-    <section class="hero public-view">
-      <div class="container hero-grid">
-        <div class="hero-copy" aria-hidden="true"></div>
-        <div class="hero-slideshow" aria-label="বিবাহ বন্ধন slideshow">
-          <div class="hero-slide"><img src="https://bibah-bandhan.com/p1.png" alt="বিবাহ বন্ধন matrimonial banner"></div>
-          <div class="hero-slide"><img src="https://bibah-bandhan.com/p2.png" alt="বিবাহ বন্ধন wedding banner"></div>
-          <div class="hero-slide"><img src="https://bibah-bandhan.com/p3.png" alt="বিবাহ বন্ধন family banner"></div>
-          <div class="hero-slide"><img src="https://bibah-bandhan.com/p4.png" alt="বিবাহ বন্ধন service banner"></div>
-          <button class="hero-floating-profile" type="button" data-open-profile>
-            <span>প্রোফাইল তৈরি</span>
-            <small>আজই রেজিস্ট্রেশন করুন</small>
-          </button>
-          <div class="hero-slide-dots" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
-        </div>
-        <div class="hero-seo-copy">
-          <h1 style="color: #fff5a5;">💗 বিবাহ বন্ধন 💗</h1> <p>একটি বিশ্বস্ত Matrimony — একাধিক শাখা, একটাই পরিচয়</p>
-        </div>
-      </div>
-    </section>
-    <section class="quick-search public-view" aria-label="Quick match search">
-      <div class="container">
-        <form id="quickSearch" class="search-panel filters">
-          <div class="field">
-            <label>আমি খুঁজছি</label>
-            <select name="gender">
-              <option value="">সব</option>
-              <option value="মেয়ে">পাত্রী</option>
-              <option value="ছেলে">পাত্র</option>
-            </select>
-          </div>
-          <div class="field"><label>বয়স থেকে</label><input name="ageMin" type="number" min="18" max="80" placeholder="18"></div>
-          <div class="field"><label>বয়স পর্যন্ত</label><input name="ageMax" type="number" min="18" max="80" placeholder="35"></div>
-          <div class="field"><label>জেলা / শহর</label><input name="city" placeholder="দক্ষিণ দিনাজপুর"></div>
-          <button class="btn btn-primary" type="submit">Quick Match</button>
-        </form>
-      </div>
-    </section>
-    <section id="browse" class="public-view">
-      <div class="container">
-        <div class="section-head">
-          <div>
-            <h2>Featured Profiles</h2>
-            <p>Only verified profiles are visible publicly.</p>
-          </div>
-          <button class="btn btn-soft" type="button" id="resetFilters">Reset Filters</button>
-        </div>
-        <div class="browse-layout">
-          <aside class="panel">
-            <h3>Refine Search</h3>
-            <form id="sideFilters" class="filters" style="grid-template-columns:1fr">
-              <div class="field"><label>শিক্ষা</label><input name="education" placeholder="স্নাতক / এমবিএ"></div>
-              <div class="field"><label>পেশা</label><input name="occupation" placeholder="চাকরি / ব্যবসা"></div>
-              <div class="field"><label>সম্প্রদায়</label><input name="community" placeholder="সম্প্রদায়"></div>
-              <div class="field"><label>বৈবাহিক অবস্থা</label><select name="maritalStatus"><option value="">যেকোনো</option><option>অবিবাহিত</option><option>বিবাহবিচ্ছিন্ন</option><option>বিধবা/বিপত্নীক</option></select></div>
-              <button class="btn btn-gold" type="submit">প্রয়োগ করুন</button>
-            </form>
-          </aside>
-          <div>
-            <div id="cards" class="cards"></div>
-            <div class="section-head" style="justify-content:center;margin-top:20px">
-              <button class="btn btn-soft" type="button" id="showAllProfilesBtn" hidden>All Profiles</button>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <section id="stories" class="public-view">
-      <div class="container">
-        <div class="section-head">
-          <div>
-            <h2>Success Stories</h2>
-            <p>Families, agents and verified data together make the process easier.</p>
-          </div>
-        </div>
-        <div class="cards" id="storyCards">
-          <article class="panel"><h3>Success stories loading...</h3><p class="note">Published stories will appear here after admin approval.</p></article>
-        </div>
-        <div class="section-head" style="justify-content:center;margin-top:20px">
-          <button class="btn btn-soft" type="button" id="showAllStoriesBtn" hidden>All Success Stories</button>
-        </div>
-      </div>
-    </section>
-
-    <section id="about" class="about-band public-view">
-      <div class="container about-grid">
-        <div class="about-copy">
-          <h2>একটি নেটওয়ার্ক, আপনার পরিবারের পাশে</h2>
-          <p>বিবাহ বন্ধন একটি সমন্বিত Marriage Bureau Network। আমাদের বিভিন্ন শাখার মাধ্যমে পাত্র-পাত্রীর প্রোফাইল সংগ্রহ, তথ্য যাচাই, উপযুক্ত সম্বন্ধ খোঁজা এবং পরিবারসহ আলোচনার ব্যবস্থা করা হয়। প্রতিটি শাখা একই ব্র্যান্ড, নীতিমালা ও গোপনীয়তার প্রতিশ্রুতি নিয়ে কাজ করে।</p>
-          <span class="service-badge">আমাদের সেবা</span>
-          <div class="about-points">
-            <div class="about-point"><strong>পাত্র-পাত্রীর রেজিস্ট্রেশন</strong><span>পরিবারের প্রয়োজন অনুযায়ী profile তৈরি ও সংরক্ষণ।</span></div>
-            <div class="about-point"><strong>যাচাইকৃত তথ্য সংগ্রহ</strong><span>প্রয়োজনীয় তথ্য সাজিয়ে admin approval-এর মাধ্যমে প্রকাশ।</span></div>
-            <div class="about-point"><strong>পরিবারসহ সাক্ষাৎ</strong><span>অফিসে সরাসরি সাক্ষাৎ ও কথোপকথনের সুবিধা।</span></div>
-            <div class="about-point"><strong>নিরাপদ ও গোপনীয় পরিষেবা</strong><span>ব্যক্তিগত তথ্য যত্নের সাথে পরিচালনা করা হয়।</span></div>
-            <div class="about-point"><strong>পছন্দ অনুযায়ী সন্ধান</strong><span>আপনার পছন্দ অনুযায়ী উপযুক্ত সম্বন্ধ খুঁজতে সহায়তা।</span></div>
-            <div class="about-point"><strong>বিশ্বাস, নিরাপত্তা, গোপনীয়তা</strong><span>এই তিনটি প্রতিশ্রুতিই বিবাহ বন্ধনের ভিত্তি।</span></div>
-          </div>
-        </div>
-        <div class="about-visual"><img class="poster-preview" src="https://bibah-bandhan.com/bibah-bandhan-poster.jpg" alt="বিবাহ বন্ধন পরিষেবা poster"></div>
-      </div>
-    </section>
-
-    <section id="process" class="public-view">
-  <div class="container">
-    <div class="section-head">
-      <div>
-        <h2>কীভাবে কাজ করে</h2>
-        <p>প্রোফাইল তৈরি থেকে শুরু করে যাচাই ও অনুমোদন পর্যন্ত পুরো প্রক্রিয়াটি সহজ ও সুসংগঠিতভাবে পরিচালিত হয়।</p>
-      </div>
-    </div>
-
-<div class="work-grid">
-
-  <article class="work-card" data-step="1">
-    <strong>প্রোফাইল তৈরি</strong>
-    <p>
-      ক্লায়েন্ট বা পরিবারের কাছ থেকে প্রয়োজনীয় তথ্য সংগ্রহ করে
-      বিস্তারিত প্রোফাইল তৈরি করা হয়। এজেন্টরাও লগইন করে
-      তাদের ক্লায়েন্টদের প্রোফাইল যুক্ত করতে পারেন।
-    </p>
-  </article>
-
-  <article class="work-card" data-step="2">
-    <strong>যাচাই ও সম্পাদনা</strong>
-    <p>
-      জমা দেওয়া প্রোফাইলের তথ্য যাচাই করা হয়। কোনো তথ্য অসম্পূর্ণ
-      বা ভুল থাকলে তা সংশোধন করে প্রোফাইলটি অনুমোদনের জন্য প্রস্তুত
-      করা হয়।
-    </p>
-  </article>
-
-  <article class="work-card" data-step="3">
-    <strong>অনুমোদন ও খোঁজ</strong>
-    <p>
-      যাচাই ও অনুমোদনের পর প্রোফাইলটি পাবলিক সার্চে প্রদর্শিত হয়।
-      প্রয়োজন অনুযায়ী অ্যাডমিন ড্যাশবোর্ড থেকে প্রোফাইল ও এজেন্টদের
-      তথ্য পরিচালনা করা যায়।
-    </p>
-  </article>
-
-</div>
-
-  </div>
-</section>
-
-    <section id="dakshin-dinajpur-matrimony" class="local-seo-band public-view">
-      <div class="container local-seo-content">
-        <h2>Matrimony in Dakshin Dinajpur</h2>
-        <p>বিবাহ বন্ধন দক্ষিণ দিনাজপুরের একটি Bengali matrimony ও marriage bureau পরিষেবা। তপন, বালুরঘাট, গঙ্গারামপুর, বুনিয়াদপুর, কুশমন্ডি, কুমারগঞ্জ, হিলি, হরিরামপুর এবং আশেপাশের এলাকার পাত্র-পাত্রীর জন্য আমরা পরিবারভিত্তিক যোগাযোগ, প্রোফাইল রেজিস্ট্রেশন, তথ্য যাচাই এবং অফিসে সাক্ষাতের ব্যবস্থা করি।</p>
-        <p>আপনি যদি Google-এ matrimony in Dakshin Dinajpur, Bengali marriage bureau near me, পাত্র পাত্রী দক্ষিণ দিনাজপুর, matrimony in Balurghat বা matrimony in Gangarampur খুঁজে থাকেন, তাহলে বিবাহ বন্ধন আপনার পরিবারের জন্য স্থানীয় ও সহজ যোগাযোগের একটি নির্ভরযোগ্য জায়গা।</p>
-        <div class="local-seo-tags" aria-label="Service locations">
-          <span>Dakshin Dinajpur Matrimony</span>
-          <span>Bengali Marriage Bureau</span>
-          <span>Tapan</span>
-          <span>Balurghat</span>
-          <span>Gangarampur</span>
-          <span>Buniadpur</span>
-          <span>Kushmandi</span>
-          <span>Hili</span>
-        </div>
-      </div>
-    </section>
-
-
-    <section id="contact" class="contact-band public-view">
-      <div class="container contact-grid">
-        <div class="contact-copy">
-          <h2>আমাদের Branch Network</h2>
-          <p>আপনার নিকটবর্তী বিবাহ বন্ধন শাখার সঙ্গে যোগাযোগ করুন। প্রতিটি শাখা একই কেন্দ্রীয় নেটওয়ার্কের অংশ।</p>
-          <div class="hero-actions">
-            <button class="btn btn-gold" type="button" data-open-profile>প্রোফাইল তৈরি করুন</button>
-            <button class="btn btn-soft" type="button" data-open-login="login">একটি লগইন</button>
-          </div>
-        </div>
-        <div class="contact-cards" id="publicBranchDirectory">
-          <article class="contact-card branch-directory-loading"><strong>Branch Network</strong><span>শাখার তথ্য লোড হচ্ছে…</span></article>
-        </div>
-      </div>
-    </section>
-
-    <section id="dashboardSection" class="hidden">
-      <div class="admin-layout dashboard-shell">
-          <aside class="admin-sidebar dashboard-side">
-            <div class="admin-sidebar-brand">
-              <img src="https://bibah-bandhan.com/bibah-bandhan-logo.png" alt="বিবাহ বন্ধন">
-            </div>
-            <nav id="dashboardTabs" class="admin-nav" aria-label="Dashboard menu"></nav>
-            <div class="admin-sidebar-meta">
-              <p class="note" id="sessionInfo"></p>
-              <div id="agentCommissionBar" class="agent-commission-bar hidden">
-                <div class="comm-item"><strong id="commReg">30%</strong><span>Registration Commission</span></div>
-                <div class="comm-item"><strong id="commMarriage">25%</strong><span>Marriage Commission</span></div>
-                <div class="comm-item"><strong id="commLevel">-</strong><span>Level</span></div>
-                <div class="comm-item"><strong id="commAgentId">-</strong><span>Agent ID</span></div>
-              </div>
-            </div>
-            <div class="admin-sidebar-actions dashboard-actions">
-              <button class="btn btn-primary" type="button" data-open-profile>Add Client Profile</button>
-              <button class="btn btn-soft hidden" type="button" id="agentIdCardBtn">ID Card</button>
-              <button class="btn btn-soft" type="button" id="logoutBtn">Logout</button>
-            </div>
-          </aside>
-          <div class="admin-main-wrap dashboard-main">
-            <header class="admin-topbar">
-              <div class="admin-search-wrap">
-                <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
-                <input id="dashboardSearch" type="search" placeholder="Search profiles, agents, payments…" autocomplete="off">
-              </div>
-              <div class="admin-topbar-tools">
-                <button type="button" class="admin-notify" id="adminNotifyBtn" title="Notifications" aria-label="Notifications">
-                  <i class="fa-regular fa-bell"></i>
-                  <span class="admin-notify-badge" id="adminNotifyCount">0</span>
-                </button>
-                <div class="admin-user">
-                  <div class="admin-user-avatar" id="agentDashboardPhoto"></div>
-                  <div class="admin-user-text">
-                    <strong id="sessionName">Logged in</strong>
-                    <small id="sessionRoleLabel">Admin</small>
-                  </div>
-                </div>
-              </div>
-            </header>
-            <div class="admin-content">
-            <div class="admin-welcome-row">
-              <div>
-                <h2 id="dashboardTitle">Dashboard</h2>
-                <p id="dashboardSub">Manage profiles and agents.</p>
-              </div>
-              <time id="adminClock" datetime=""></time>
-            </div>
-
-            <div id="dashboardOverview" class="hidden">
-              <div class="admin-stat-grid">
-                <div class="admin-stat-card">
-                  <div class="admin-stat-icon pink"><i class="fa-solid fa-users"></i></div>
-                  <div class="admin-stat-body">
-                    <span>Total Profiles</span>
-                    <strong id="dashOverviewProfiles">0</strong>
-                    <div class="admin-stat-trend" id="dashTrendProfiles"></div>
-                  </div>
-                </div>
-                <div class="admin-stat-card">
-                  <div class="admin-stat-icon blue"><i class="fa-solid fa-user-tie"></i></div>
-                  <div class="admin-stat-body">
-                    <span>Total Agents</span>
-                    <strong id="dashOverviewAgents">0</strong>
-                    <div class="admin-stat-trend" id="dashTrendAgents"></div>
-                  </div>
-                </div>
-                <div class="admin-stat-card">
-                  <div class="admin-stat-icon green"><i class="fa-solid fa-indian-rupee-sign"></i></div>
-                  <div class="admin-stat-body">
-                    <span>Total Payments</span>
-                    <strong id="dashOverviewPayments">₹0</strong>
-                    <div class="admin-stat-trend" id="dashTrendPayments"></div>
-                  </div>
-                </div>
-                <div class="admin-stat-card">
-                  <div class="admin-stat-icon orange"><i class="fa-solid fa-hand-holding-dollar"></i></div>
-                  <div class="admin-stat-body">
-                    <span>Agent Payouts</span>
-                    <strong id="dashOverviewPayouts">₹0</strong>
-                    <div class="admin-stat-trend" id="dashTrendPayouts"></div>
-                  </div>
-                </div>
-                <div class="admin-stat-card">
-                  <div class="admin-stat-icon purple"><i class="fa-solid fa-receipt"></i></div>
-                  <div class="admin-stat-body">
-                    <span>Common Expenses</span>
-                    <strong id="dashOverviewExpenses">₹0</strong>
-                    <div class="admin-stat-trend" id="dashTrendExpenses"></div>
-                  </div>
-                </div>
-              </div>
-
-              <div class="admin-charts-row">
-                <div class="admin-panel">
-                  <div class="admin-panel-head"><h3>Monthly Overview</h3></div>
-                  <div class="admin-chart-wrap"><canvas id="chartMonthlyOverview"></canvas></div>
-                </div>
-                <div class="admin-panel">
-                  <div class="admin-panel-head"><h3>Profile Status</h3></div>
-                  <div class="admin-donut-wrap">
-                    <canvas id="chartProfileStatus"></canvas>
-                    <div class="admin-legend" id="profileStatusLegend"></div>
-                  </div>
-                </div>
-              </div>
-
-              <div class="admin-widgets-row">
-                <div class="admin-widgets-left">
-                  <div class="admin-panel">
-                    <div class="admin-panel-head"><h3>Recent Profiles</h3></div>
-                    <div class="table-wrap" style="box-shadow:none;border:none;padding:0">
-                      <table class="admin-mini-table">
-                        <thead><tr><th>Photo</th><th>Name</th><th>Age</th><th>Location</th><th>Status</th></tr></thead>
-                        <tbody id="overviewRecentProfiles"></tbody>
-                      </table>
-                    </div>
-                  </div>
-                  <div class="admin-panel">
-                    <div class="admin-panel-head"><h3>Recent Payments</h3></div>
-                    <table class="admin-mini-table">
-                      <thead><tr><th>Date</th><th>User</th><th>Amount</th><th>Status</th></tr></thead>
-                      <tbody id="overviewRecentPayments"></tbody>
-                    </table>
-                  </div>
-                  <div class="admin-panel">
-                    <div class="admin-panel-head"><h3>Recent Stories</h3></div>
-                    <div class="admin-story-grid" id="overviewStories"></div>
-                  </div>
-                  <div class="admin-panel">
-                    <div class="admin-panel-head"><h3>Common Expenses</h3></div>
-                    <table class="admin-mini-table">
-                      <thead><tr><th>Date</th><th>Description</th><th>Amount</th></tr></thead>
-                      <tbody id="overviewExpenses"></tbody>
-                    </table>
-                  </div>
-                </div>
-                <div class="admin-widgets-right">
-                  <div class="admin-panel">
-                    <div class="admin-panel-head"><h3>Quick Actions</h3></div>
-                    <div class="admin-quick-grid">
-                      <button type="button" class="admin-quick-btn pink" data-open-profile><i class="fa-solid fa-user-plus"></i>Add Profile</button>
-                      <button type="button" class="admin-quick-btn blue" data-goto-tab="agentForm"><i class="fa-solid fa-user-tie"></i>Add Agent</button>
-                      <button type="button" class="admin-quick-btn green" data-goto-tab="payments"><i class="fa-solid fa-wallet"></i>Record Payment</button>
-                      <button type="button" class="admin-quick-btn orange" data-goto-tab="commonExpenses"><i class="fa-solid fa-file-invoice"></i>Add Expense</button>
-                      <button type="button" class="admin-quick-btn purple" data-goto-tab="stories"><i class="fa-solid fa-camera"></i>Upload Story</button>
-                      <button type="button" class="admin-quick-btn teal" data-goto-tab="profiles"><i class="fa-solid fa-gear"></i>Settings</button>
-                    </div>
-                  </div>
-                  <div class="admin-panel">
-                    <div class="admin-panel-head"><h3>Agent Overview</h3></div>
-                    <div class="admin-agent-list" id="overviewAgents"></div>
-                  </div>
-                  <div class="admin-panel">
-                    <div class="admin-panel-head"><h3>Recent Activity</h3></div>
-                    <div class="admin-activity" id="overviewActivity"></div>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div id="agentDashStats" class="dash-grid">
-              <div class="dash-card"><strong id="dashTotal">0</strong><span>Active clients</span></div>
-              <div class="dash-card"><strong id="dashPending">0</strong><span>Pending</span></div>
-              <div class="dash-card"><strong id="dashVerified">0</strong><span>Verified</span></div>
-              <div class="dash-card"><strong id="dashMarriages">0</strong><span>Total marriages</span></div>
-              <div class="dash-card"><strong id="dashMonthMarriages">0</strong><span>This month marriages</span></div>
-              <div class="dash-card"><strong id="dashAgents">0</strong><span>Agents</span></div>
-            </div>
-            <div id="agentTools" class="panel hidden" style="margin-bottom:16px">
-              <div class="section-head" style="margin-bottom:12px">
-                <div><h2 style="font-size:1.2rem">Create / Manage Agent</h2></div>
-              </div>
-              <form id="agentForm" class="form-grid">
-                <input type="hidden" name="id">
-                <div class="form-section">Personal & Contact</div>
-                <div class="field"><label>Name</label><input name="name" required></div>
-                <div class="field"><label>Gender</label><select name="gender"><option value="">Select</option><option>Male</option><option>Female</option><option>Other</option></select></div>
-                <div class="field"><label>Date of Birth</label><input name="dob" type="date"></div>
-                <div class="form-section">Address Details</div>
-
-                  <div class="field">
-                    <label>House No</label>
-                    <input name="houseNo">
-                  </div>
-
-                  <div class="field">
-                    <label>Village / Town</label>
-                    <input name="villageTown">
-                  </div>
-
-                  <div class="field">
-                    <label>Post Office</label>
-                    <input name="postOffice">
-                  </div>
-
-                  <div class="field">
-                    <label>Police Station</label>
-                    <input name="policeStation">
-                  </div>
-
-                  <div class="field">
-                    <label>District</label>
-                    <input name="district">
-                  </div>
-
-                  <div class="field">
-                    <label>State</label>
-                    <input name="state" value="West Bengal">
-                  </div>
-
-                  <div class="field">
-                    <label>PIN Code</label>
-                    <input name="pinCode" maxlength="6">
-                  </div>
-                <div class="field"><label>Phone</label><input name="phone" required inputmode="numeric" pattern="[6-9][0-9]{9}" maxlength="10"></div>
-                <div class="field"><label>WhatsApp Number</label><input name="whatsapp" inputmode="numeric" maxlength="10"></div>
-                <div class="field"><label>Email ID</label><input name="email" type="email"></div>
-                <div class="form-section">Identification & Financial</div>
-                <div class="field"><label>Aadhaar Number</label><input name="aadhaar" inputmode="numeric" maxlength="12"></div>
-                <div class="form-section">Bank Details</div>
-
-<div class="field">
-  <label>Bank Name</label>
-  <select name="bankName">
-    <option value="">Select Bank</option>
-    <option>State Bank of India</option>
-    <option>Punjab National Bank</option>
-    <option>Bank of Baroda</option>
-    <option>Canara Bank</option>
-    <option>Union Bank of India</option>
-    <option>HDFC Bank</option>
-    <option>ICICI Bank</option>
-    <option>Axis Bank</option>
-    <option>Bandhan Bank</option>
-  </select>
-</div>
-
-<div class="field">
-  <label>IFSC Code</label>
-  <input name="ifscCode">
-</div>
-
-<div class="field">
-  <label>Account Number</label>
-  <input name="accountNumber">
-</div>
-
-<div class="field">
-  <label>Account Holder Name</label>
-  <input name="accountHolderName">
-</div>
-                <div class="field"><label>UPI ID (If Any)</label><input name="upiId"></div>
-                <div class="form-section">Work & Commission</div>
-                <div class="field"><label>Working Area</label><input name="area" placeholder="Kolkata / Dinajpur"></div>
-                <div class="field"><label>Level</label><select name="level"><option>Standard</option><option>Silver</option><option>Gold</option><option>Platinum</option></select></div>
-                <div class="field"><label>Registration Commission %</label><input name="regCommission" type="number" min="0" max="100" value="30"></div>
-                <div class="field"><label>Marriage Commission %</label><input name="marriageCommission" type="number" min="0" max="100" value="25"></div>
-                <div class="field"><label>Password</label><input name="password" type="text" placeholder="New password"></div>
-                <div class="field"><label>Status</label><select name="status"><option>active</option><option>pending</option><option>blocked</option></select></div>
-                <div class="form-section">Uploads</div>
-                <div class="profile-upload-grid">
-                  <div class="upload-field"><label>Photo Upload</label><input type="file" id="agentPhotoFile" accept="image/*"></div>
-                  <div class="upload-field"><label>Aadhaar Upload</label><input type="file" id="agentAadhaarFile" accept="image/*,.pdf"></div>
-                  <div class="upload-field"><label>Bank Document Upload</label><input type="file" id="agentBankFile" accept="image/*,.pdf"></div>
-                </div>
-                <button class="btn btn-green" type="submit">Save Agent</button>
-                <button class="btn btn-soft" type="button" id="clearAgentForm">Clear</button>
-              </form>
-            </div>
-            <div id="myAccountTools" class="panel hidden" style="margin-bottom:16px">
-              <div class="section-head" style="margin-bottom:12px">
-                <div><h2 style="font-size:1.2rem">My Account</h2><p>View and update your agent profile details.</p></div>
-              </div>
-              <form id="myAccountForm" class="form-grid">
-                <div class="form-section">Personal Details</div>
-                <div class="field"><label>Name</label><input name="name" required></div>
-                <div class="field"><label>Gender</label><select name="gender"><option value="">Select</option><option>Male</option><option>Female</option><option>Other</option></select></div>
-                <div class="field"><label>Date of Birth</label><input name="dob" type="date"></div>
-                <div class="form-section">Address Details</div>
-
-                  <div class="field">
-                    <label>House No</label>
-                    <input name="houseNo">
-                  </div>
-
-                  <div class="field">
-                    <label>Village / Town</label>
-                    <input name="villageTown">
-                  </div>
-
-                  <div class="field">
-                    <label>Post Office</label>
-                    <input name="postOffice">
-                  </div>
-
-                  <div class="field">
-                    <label>Police Station</label>
-                    <input name="policeStation">
-                  </div>
-
-                  <div class="field">
-                    <label>District</label>
-                    <input name="district">
-                  </div>
-
-                  <div class="field">
-                    <label>State</label>
-                    <input name="state" value="West Bengal">
-                  </div>
-
-                  <div class="field">
-                    <label>PIN Code</label>
-                    <input name="pinCode" maxlength="6">
-                  </div>
-                <div class="field"><label>Phone</label><input name="phone" required></div>
-                <div class="field"><label>WhatsApp</label><input name="whatsapp"></div>
-                <div class="field"><label>Email</label><input name="email" type="email"></div>
-                <div class="form-section">Identification</div>
-                <div class="field"><label>Aadhaar</label><input name="aadhaar"></div>
-                <div class="form-section">Bank Details</div>
-
-<div class="field">
-  <label>Bank Name</label>
-  <select name="bankName">
-    <option value="">Select Bank</option>
-    <option>State Bank of India</option>
-    <option>Punjab National Bank</option>
-    <option>Bank of Baroda</option>
-    <option>Canara Bank</option>
-    <option>Union Bank of India</option>
-    <option>HDFC Bank</option>
-    <option>ICICI Bank</option>
-    <option>Axis Bank</option>
-    <option>Bandhan Bank</option>
-  </select>
-</div>
-
-<div class="field">
-  <label>IFSC Code</label>
-  <input name="ifscCode">
-</div>
-
-<div class="field">
-  <label>Account Number</label>
-  <input name="accountNumber">
-</div>
-
-<div class="field">
-  <label>Account Holder Name</label>
-  <input name="accountHolderName">
-</div>
-                <div class="field"><label>UPI ID</label><input name="upiId"></div>
-                <div class="field"><label>Working Area</label><input name="area"></div>
-                <div class="form-section">Reset Password</div>
-                <div class="field"><label>Current Password</label><input name="currentPassword" type="password" autocomplete="current-password"></div>
-                <div class="field"><label>New Password</label><input name="newPassword" type="password" autocomplete="new-password"></div>
-                <div class="profile-upload-grid">
-                  <div class="upload-field"><label>Update Photo</label><input type="file" id="myAccountPhotoFile" accept="image/*"></div>
-                </div>
-                <button class="btn btn-green" type="submit">Save My Profile</button>
-              </form>
-            </div>
-            <div id="agentPayoutTools" class="panel hidden" style="margin-bottom:16px">
-              <div class="section-head" style="margin-bottom:12px">
-                <div><h2 style="font-size:1.2rem">Agent Payout</h2><p id="agentPayoutSub">Record commission payout to agent.</p></div>
-              </div>
-              <form id="agentPayoutForm" class="form-grid" style="grid-template-columns:repeat(4,minmax(0,1fr))">
-                <input type="hidden" name="agentId" id="payoutAgentId">
-                <div class="field"><label>Amount</label><input name="amount" type="number" min="1" required></div>
-                <div class="field"><label>Date</label><input name="payoutDate" type="date" required></div>
-                <div class="field"><label>Mode</label><select name="mode"><option>Cash</option><option>UPI</option><option>Bank Transfer</option><option>Cheque</option></select></div>
-                <div class="field"><label>For</label><select name="purpose"><option>Registration</option><option>Marriage</option></select></div>
-                <div class="field full"><label>Note</label><input name="note" placeholder="Optional note"></div>
-                <button class="btn btn-green" type="submit">Save Payout</button>
-              </form>
-            </div>
-                        <div id="commonExpenseTools" class="panel hidden" style="margin-bottom:16px">
-              <div class="section-head" style="margin-bottom:12px">
-                <div><h2 style="font-size:1.2rem">Expense Book</h2><p>Monthly fixed খরচ, daily খরচ, ধার দেওয়া ও ফেরত পাওয়া এক জায়গায় record করুন।</p></div>
-              </div>
-              <form id="commonExpenseForm" class="form-grid" style="grid-template-columns:repeat(4,minmax(0,1fr))">
-                <div class="field"><label>Type</label><select name="entryType"><option value="daily">Daily Expense</option><option value="fixed">Monthly Fixed</option><option value="loanGiven">ধার দিলাম</option><option value="loanReceived">ধার ফেরত পেলাম</option></select></div>
-                <div class="field"><label>Date</label><input name="entryDate" type="date" required></div>
-                <div class="field"><label>Month</label><input name="expenseMonth" type="month" required></div>
-                <div class="field"><label>Category</label><select name="category"><option>Room Rent</option><option>Electricity</option><option>Mobile / Internet</option><option>Office Maintenance</option><option>Client Visit</option><option>Agent Payment</option><option>Agent Payout</option><option>Printing / Xerox</option><option>Photo / Document</option><option>Advertisement</option><option>Food / Tea</option><option>Travel</option><option>Office Items</option><option>Software / Website</option><option>Loan Given</option><option>Loan Received</option><option>Other</option></select></div>
-                <div class="field full"><label>Description</label><input name="description" placeholder="যেমন room rent, client visit, print, market, ধার"></div>
-                <div class="field"><label>Amount</label><input name="amount" type="number" min="1" step="1" required></div>
-                <div class="field"><label>Mode</label><select name="mode"><option>Cash</option><option>UPI</option><option>Bank Transfer</option><option>Card</option><option>Cheque</option></select></div>
-                <div class="field"><label>Paid To / Person</label><input name="paidTo" placeholder="Landlord / Shop / Person"></div>
-                <div class="field"><label>Loan Status</label><select name="loanStatus"><option value="">Not loan</option><option>pending</option><option>partial</option><option>received</option></select></div>
-                <div class="field"><label>Return Date</label><input name="returnDate" type="date"></div>
-                <div class="field full"><label>Note</label><input name="note" placeholder="Optional note"></div>
-                <button class="btn btn-green" type="submit">Save Entry</button>
-              </form>
-            </div>            <div id="storyTools" class="panel hidden" style="margin-bottom:16px">
-              <div class="section-head" style="margin-bottom:12px">
-                <div><h2 style="font-size:1.2rem">Create / Manage Success Story</h2><p>Admin can publish client-approved success stories on the homepage.</p></div>
-              </div>
-              <form id="storyForm" class="form-grid">
-                <input type="hidden" name="id">
-                <div class="field"><label>Couple Name</label><input name="coupleName" placeholder="Riya & Arjun" required></div>
-                <div class="field"><label>Location</label><input name="location" placeholder="Cooch Behar"></div>
-                <div class="field"><label>Match Date</label><input name="matchDate" type="date"></div>
-                <div class="field"><label>Status</label><select name="status"><option>published</option><option>draft</option></select></div>
-                <div class="field"><label>Photo URL</label><input name="photo" placeholder="Optional image link"></div>
-                <div class="field"><label>Consent</label><select name="consent"><option>yes</option><option>no</option></select></div>
-                <div class="field full"><label>Story</label><textarea name="story" placeholder="Short privacy-safe story..." required></textarea></div>
-                <button class="btn btn-green" type="submit">Save Story</button>
-                <button class="btn btn-soft" type="button" id="clearStoryForm">Clear</button>
-              </form>
-            </div>
-            <div id="selfDeclarationTools" class="panel hidden" style="margin-bottom:16px">
-              <div class="section-head" style="margin-bottom:12px">
-                <div><h2 style="font-size:1.2rem">Self Declaration Print</h2><p>Previous marriage declaration form fill করে A4 print / PDF করুন।</p></div>
-              </div>
-              <form id="selfDeclarationForm" class="form-grid">
-                <div class="form-section">Declarant Details</div>
-                <div class="field"><label>নাম</label><input name="clientName" required></div>
-                <div class="field"><label>Profile / Registration ID</label><input name="profileId"></div>
-                <div class="field"><label>পিতা/মাতা/অভিভাবকের নাম</label><input name="guardianName"></div>
-                <div class="field"><label>জন্মতারিখ</label><input name="dob" type="date"></div>
-                <div class="field"><label>মোবাইল নম্বর</label><input name="phone" inputmode="numeric" maxlength="10"></div>
-                <div class="field"><label>পরিচয়পত্রের ধরন ও নম্বর</label><input name="idProof"></div>
-                <div class="field full"><label>বর্তমান ঠিকানা</label><textarea name="address"></textarea></div>
-
-                <div class="form-section">Previous Marriage Details</div>
-                <div class="field"><label>পূর্ববর্তী স্বামী/স্ত্রীর নাম</label><input name="previousSpouseName"></div>
-                <div class="field"><label>আনুমানিক বিবাহের সাল</label><input name="marriageYear"></div>
-                <div class="field"><label>বিবাহের স্থান</label><input name="marriagePlace"></div>
-                <div class="field"><label>একসঙ্গে বসবাস</label><select name="livingTogether"><option value="">Select</option><option>হ্যাঁ</option><option>না</option></select></div>
-                <div class="field"><label>সন্তান আছে</label><select name="hasChildren"><option value="">Select</option><option>হ্যাঁ</option><option>না</option></select></div>
-                <div class="field"><label>ছেলে কতজন</label><input name="sonsCount" type="number" min="0"></div>
-                <div class="field"><label>মেয়ে কতজন</label><input name="daughtersCount" type="number" min="0"></div>
-                <div class="field"><label>সন্তানদের বয়স</label><input name="childrenAges"></div>
-                <div class="field full"><label>পূর্ববর্তী স্বামী/স্ত্রীর ঠিকানা</label><textarea name="previousSpouseAddress"></textarea></div>
-
-                <div class="form-section">Office Details</div>
-                <div class="field"><label>Document Received</label><input name="documentReceived"></div>
-                <div class="field"><label>Previous Marriage Declared</label><select name="previousMarriageDeclared"><option>Yes</option><option>No</option></select></div>
-                <div class="field"><label>Divorce Proof</label><select name="divorceProof"><option value="">Select</option><option>Submitted</option><option>Not Submitted</option><option>Pending</option></select></div>
-                <div class="field"><label>Authorized Person</label><input name="authorizedPerson"></div>
-                <div class="field"><label>তারিখ</label><input name="declarationDate" type="date"></div>
-<div class="field full"><label>Office Remark</label><textarea name="officeRemark"></textarea></div>
-                <div class="form-actions">
-                  <button class="btn btn-primary" type="submit">Print / Save PDF</button>
-                  <button class="btn btn-soft" type="button" id="clearSelfDeclarationForm">Clear</button>
-                </div>
-              </form>
-            </div>
-            <div id="franchisePanel" class="hidden"></div>
-            <div id="crossBranchPanel" class="hidden"></div>
-            <div id="dashboardTablePanel">
-            <div class="dashboard-filter hidden" id="dashboardFilter">
-              <small id="dashboardSearchCount">0 client</small>
-            </div>
-            <div class="table-wrap">
-              <table>
-                <thead id="tableHead"></thead>
-                <tbody id="tableBody"></tbody>
-              </table>
-            </div>
-            </div>
-            </div>
-          </div>
-      </div>
-    </section>
-  </main>
-
-  <section id="app-download" class="app-download-band public-view">
-    <div class="container">
-      <div class="app-download-box">
-        <div class="app-download-copy">
-          <h2>বিবাহ বন্ধন অ্যাপ ডাউনলোড করুন</h2>
-          <p>Android মোবাইলে অ্যাপটি ইনস্টল করতে QR কোড স্ক্যান করুন অথবা নিচের Download APK বাটনে চাপুন।</p>
-          <a class="btn btn-primary" href="app.apk" download>
-            <i class="fas fa-download"></i>
-            Download APK
-          </a>
-        </div>
-        <a class="app-download-qr" href="app.apk" download aria-label="Download Bibah Bandhan Android app">
-          <img src="https://bibah-bandhan.com/app%20qr.png" alt="বিবাহ বন্ধন অ্যাপ ডাউনলোড QR কোড">
-          <span>Scan to Download</span>
-        </a>
-      </div>
-    </div>
-  </section>
-
-  <footer class="footer public-view">
-  <div class="container">
-    <div class="footer-grid">
-      <!-- Column 1: Brand & Social Links -->
-      <div class="social-box">
-        <strong>বিবাহ বন্ধন</strong>
-        <p class="note">আমাদের Social Media-তে যুক্ত থাকুন</p>
-        <div class="social-links">
-          <a href="https://facebook.com/bibahbandhan" target="_blank" aria-label="Facebook">
-            <i class="fab fa-facebook-f"></i>
-          </a>
-          <a href="https://instagram.com/bibahbandhan" target="_blank" aria-label="Instagram">
-            <i class="fab fa-instagram"></i>
-          </a>
-          <a href="https://youtube.com/@bibahbandhan" target="_blank" aria-label="YouTube">
-            <i class="fab fa-youtube"></i>
-          </a>
-          <a href="https://wa.me/919475272791" target="_blank" aria-label="WhatsApp">
-            <i class="fab fa-whatsapp"></i>
-          </a>
-          <a href="https://t.me/bibahbandhan" target="_blank" aria-label="Telegram">
-            <i class="fab fa-telegram-plane"></i>
-          </a>
-        </div>
-      </div>
-
-      <!-- Column 2: Quick Pages -->
-      <div>
-        <strong>Pages</strong>
-        <a href="#home">Home</a>
-        <a href="#browse">Profiles</a>
-        <a href="#about">About</a>
-        <a href="#contact">Contact</a>
-      </div>
-
-      <!-- Column 3: Access & Portals -->
-      <div>
-        <strong>Access</strong>
-        <a href="#" data-open-login="login">একটি Login</a>
-        <a href="#" data-open-agent-register>Become Agent</a>
-        <a href="#process">How It Works</a>
-      </div>
-
-      <!-- Column 4: Support Section -->
-      <div>
-        <strong>Support</strong>
-        <a href="support.html#faq">FAQ</a>
-        <a href="support.html">Verify Profile</a>
-        <a href="support.html">Submit Complaint</a>
-        <a href="support.html">Feedback</a>
-      </div>
-
-      <!-- Column 5: Legal Information -->
-      <div>
-        <strong>Legal</strong>
-        <a href="legal.html#terms">Terms & Conditions</a>
-        <a href="legal.html#service-fee">Service Fee Notice</a>
-        <a href="legal.html#privacy">Privacy Policy</a>
-        <a href="legal.html#refund">Refund Policy</a>
-        <a href="legal.html#disclaimer">Disclaimer</a>
-        <a href="legal.html#safety">Safety Tips</a>
-      </div>
-    </div>
-
-    <!-- Central brand + selectable branch contact directory -->
-    <section class="bb-footer-network" aria-label="Branch contact directory">
-      <div class="bb-footer-network-head">
-        <div>
-          <span class="bb-footer-kicker">ONE BRAND · MULTIPLE LOCATIONS</span>
-          <strong>Bibah Bandhan Branch Network</strong>
-          <p>আপনার পছন্দের শাখাটি নির্বাচন করে ঠিকানা ও যোগাযোগের তথ্য দেখুন।</p>
-        </div>
-        <label class="bb-footer-select-wrap">
-          <span>Select Branch</span>
-          <select id="footerBranchSelect" aria-label="Select a Bibah Bandhan branch">
-            <option value="">Branch list loading…</option>
-          </select>
-        </label>
-      </div>
-      <div id="footerBranchDetails" class="bb-footer-branch-details" aria-live="polite">
-        <div class="bb-footer-loading"><span class="bb-spinner"></span> শাখার তথ্য লোড হচ্ছে…</div>
-      </div>
-    </section>
-
-    <section class="bb-footer-network bb-footer-apply-compact" aria-label="Franchise application">
-      <div class="bb-footer-apply-copy"><span class="bb-footer-kicker">JOIN OUR NETWORK</span><strong>আপনার এলাকায় বিবাহ বন্ধনের শাখা খুলতে চান?</strong><p>শাখা / ফ্র্যাঞ্চাইজি সংক্রান্ত আবেদন জমা দিতে নিচের বাটনে ক্লিক করুন।</p></div>
-      <button class="bb-footer-apply-button" type="button" data-open-franchise><i class="fa-solid fa-building-circle-check"></i><span>Apply for Branch</span><i class="fa-solid fa-arrow-up-right-from-square"></i></button>
-    </section>
-
-    <!-- SEO Footer Note -->
-    <p class="footer-note">
-      Bibah Bandhan is a trusted Marriage Bureau in West Bengal helping brides and grooms find suitable life partners.
-    </p>
-
-    <hr class="footer-divider">
-
-    <!-- Footer Bottom Copyright Notice & Version -->
-    <div class="footer-bottom">
-      <p>© 2026 <strong>বিবাহ বন্ধন</strong>. All Rights Reserved.</p>
-      <p>Bibah Bandhan is an independent Marriage Bureau.</p>
-      <p style="opacity: 0.8; font-size: 0.85rem;">Version 1.0.0</p>
-    </div>
-
-    <!-- Legal Disclaimer -->
-    <div class="footer-disclaimer">
-      <p>⚠ "বিবাহ বন্ধন" শুধুমাত্র পাত্র-পাত্রীর পরিচয় করিয়ে দেওয়ার একটি Marriage Bureau। বিবাহ, সম্পর্ক অথবা ভবিষ্যতের কোনো সিদ্ধান্তের নিশ্চয়তা প্রদান করে না। প্রত্যেক ক্লায়েন্টকে নিজ দায়িত্বে পরিচয়পত্র, পারিবারিক তথ্য এবং অন্যান্য নথি যাচাই করার পরামর্শ দেওয়া হচ্ছে। যে কোনো আর্থিক লেনদেন নিজ দায়িত্বে সম্পন্ন করতে হবে।</p>
-    </div>
-  </div>
-</footer>
-
-  <div class="float-contact public-view">
-
-  <a class="float-call" href="tel:+919475272791">
-    <i class="fas fa-phone-alt"></i>
-    <span>Call Now</span>
-  </a>
-
-  <a class="float-whatsapp"
-     href="https://wa.me/919475272791"
-     target="_blank">
-
-    <i class="fab fa-whatsapp"></i>
-    <span>WhatsApp</span>
-  </a>
-
-</div>
-
-  <nav class="mobile-bottom-nav public-view" aria-label="মোবাইল নেভিগেশন">
-    <a href="#home" aria-label="হোম">
-      <strong class="mobile-nav-icon"><i class="fas fa-house"></i></strong>
-      <span>হোম</span>
-    </a>
-    <a href="#browse" aria-label="প্রোফাইল খুঁজুন">
-      <strong class="mobile-nav-icon"><i class="fas fa-heart"></i></strong>
-      <span>প্রোফাইল</span>
-    </a>
-    <button type="button" data-open-profile aria-label="নতুন প্রোফাইল তৈরি">
-      <strong class="mobile-nav-icon"><i class="fas fa-user-plus"></i></strong>
-      <span>রেজিস্ট্রেশন</span>
-    </button>
-    <button type="button" data-open-login="login" aria-label="লগইন">
-      <strong class="mobile-nav-icon"><i class="fas fa-right-to-bracket"></i></strong>
-      <span>লগইন</span>
-    </button>
-  </nav>
-
-
-  <div class="modal" id="passwordResetModal" aria-hidden="true">
-    <div class="modal-card login-card reset-card">
-      <div class="modal-head"><h3>Password Recovery</h3><button class="btn btn-icon btn-soft" type="button" data-reset-close>✕</button></div>
-      <div class="modal-body" id="passwordResetBody"></div>
-    </div>
-  </div>
-
-  <div class="modal" id="loginModal" aria-hidden="true">
-    <div class="modal-card login-card" id="loginModalCard">
-      <div class="modal-head">
-        <h3 id="loginTitle">Bibah Bandhan Login</h3>
-        <button class="btn btn-icon btn-soft" type="button" data-close-modal>❌</button>
-      </div>
-      <div class="modal-body">
-        <div class="login-auth-panel" id="loginPanel">
-          <form id="loginForm" class="form-grid" style="grid-template-columns:1fr">
-            <div class="field"><label>Phone / Email</label><input name="username" autocomplete="username" required></div>
-            <div class="field"><label>Password</label><input name="password" type="password" autocomplete="current-password" required></div>
-            <button class="btn btn-primary" type="submit">Login</button><button class="btn btn-soft" type="button" id="forgotPasswordBtn">Forgot Password?</button>
-          </form>
-          <div class="login-agent-footer hidden" id="agentLoginFooter">
-            <div class="login-divider"><span>Agent account</span></div><small>নতুন Agent account-এর জন্য আপনার Branch Manager-এর সঙ্গে যোগাযোগ করুন।</small>
-          </div>
-        </div>
-        <div class="login-auth-panel hidden" id="agentSignupPanel">
-          <button class="login-back-link" type="button" id="backToAgentLoginBtn">← লগইনে ফিরে যান</button>
-          <h4 class="signup-subtitle">নতুন এজেন্ট রেজিস্ট্রেশন</h4>
-          <form id="agentRegisterForm" class="form-grid">
-            <div class="form-section">Personal & Contact Details</div>
-            <div class="field"><label>Name</label><input name="name" required></div>
-            <div class="field"><label>Gender</label><select name="gender"><option value="">Select</option><option>Male</option><option>Female</option><option>Other</option></select></div>
-            <div class="field"><label>Date of Birth</label><input name="dob" type="date"></div>
-            <div class="form-section">Address Details</div>
-            <div class="field"><label>House No</label><input name="houseNo"></div>
-            <div class="field"><label>Village / Town</label><input name="villageTown"></div>
-            <div class="field"><label>Post Office</label><input name="postOffice"></div>
-            <div class="field"><label>Police Station</label><input name="policeStation"></div>
-            <div class="field"><label>District</label><input name="district"></div>
-            <div class="field"><label>State</label><input name="state" value="West Bengal"></div>
-            <div class="field"><label>PIN Code</label><input name="pinCode" maxlength="6"></div>
-            <div class="field"><label>Phone Number</label><input name="phone" required inputmode="numeric" pattern="[6-9][0-9]{9}" maxlength="10"></div>
-            <div class="field"><label>WhatsApp Number</label><input name="whatsapp" inputmode="numeric" maxlength="10"></div>
-            <div class="field"><label>Email ID</label><input name="email" type="email"></div>
-            <div class="form-section">Identification & Financial Details</div>
-            <div class="field"><label>Aadhaar Number</label><input name="aadhaar" inputmode="numeric" maxlength="12"></div>
-            <div class="form-section">Bank Details</div>
-            <div class="field">
-              <label>Bank Name</label>
-              <select name="bankName">
-                <option value="">Select Bank</option>
-                <option>State Bank of India</option>
-                <option>Punjab National Bank</option>
-                <option>Bank of Baroda</option>
-                <option>Canara Bank</option>
-                <option>Union Bank of India</option>
-                <option>HDFC Bank</option>
-                <option>ICICI Bank</option>
-                <option>Axis Bank</option>
-                <option>Bandhan Bank</option>
-              </select>
-            </div>
-            <div class="field"><label>IFSC Code</label><input name="ifscCode"></div>
-            <div class="field"><label>Account Number</label><input name="accountNumber"></div>
-            <div class="field"><label>Account Holder Name</label><input name="accountHolderName"></div>
-            <div class="field"><label>UPI ID (If Any)</label><input name="upiId"></div>
-            <div class="form-section">Work & Uploads</div>
-            <div class="field"><label>Working Area</label><input name="area" required></div>
-            <div class="profile-upload-grid">
-              <div class="upload-field"><label>Photo Upload</label><input type="file" id="regAgentPhotoFile" accept="image/*"></div>
-              <div class="upload-field"><label>Aadhaar Upload</label><input type="file" id="regAgentAadhaarFile" accept="image/*,.pdf"></div>
-              <div class="upload-field"><label>Bank Document Upload</label><input type="file" id="regAgentBankFile" accept="image/*,.pdf"></div>
-            </div>
-            <div class="form-section">Password Creation</div>
-            <div class="field"><label>Create Password</label><input name="password" type="password" required minlength="4"></div>
-            <div class="field"><label>Confirm Password</label><input name="passwordConfirm" type="password" required minlength="4"></div>
-            <button class="btn btn-primary full" type="submit">Submit Registration</button>
-          </form>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <div class="modal" id="paymentModal" aria-hidden="true">
-    <div class="modal-card" style="width:min(640px, 96vw)">
-      <div class="modal-head">
-        <h3>Client Payment</h3>
-        <button class="btn btn-icon btn-soft" type="button" data-close-modal>×</button>
-      </div>
-      <div class="modal-body">
-        <form id="paymentForm" class="form-grid" style="grid-template-columns:repeat(2,minmax(0,1fr))">
-          <input type="hidden" name="profileId">
-          <input type="hidden" name="clientName">
-          <input type="hidden" name="agentId">
-
-          <div class="panel full" style="box-shadow:none;padding:12px;background:#fff8f4">
-            <strong id="paymentClientName">Client</strong>
-            <p class="note" id="paymentProfileId" style="margin:4px 0 0"></p>
-          </div>
-
-          <div class="field">
-            <label>Transaction</label>
-            <select name="transactionType" required>
-              <option value="credit">Receive / টাকা জমা</option>
-              <option value="debit">Debit / টাকা কাটা</option>
-            </select>
-          </div>
-
-
-          <div class="field">
-            <label>Amount</label>
-            <input type="number" name="amount" min="1" step="1" required>
-          </div>
-          <div class="field">
-            <label>Payment Date</label>
-            <input type="date" name="paymentDate" required>
-          </div>
-          <div class="field">
-            <label>Mode</label>
-            <select name="mode">
-              <option>Cash</option>
-              <option>UPI</option>
-              <option>Bank Transfer</option>
-              <option>Cheque</option>
-            </select>
-          </div>
-          <div class="field">
-            <label>Purpose</label>
-            <select name="purpose"><option>রেজিস্ট্রেশন চার্জ</option><option>সম্বন্ধ দেখাশোনা</option><option>Refund</option><option>বিবাহ সম্পন্ন</option><option>Service Charge</option><option>Other</option></select>
-          </div>
-          <div class="form-actions">
-            <button class="btn btn-primary" type="submit">Save Payment</button>
-          </div>
-        </form>
-      </div>
-    </div>
-  </div>
-
-
-  <div class="modal" id="profileModal" aria-hidden="true">
-    <div class="modal-card">
-      <div class="modal-head">
-        <h3 id="profileModalTitle">প্রোফাইল তৈরি</h3>
-        <button class="btn btn-icon btn-soft" type="button" data-close-modal>×</button>
-      </div>
-      <div class="modal-body">
-        <form id="profileForm" class="form-grid">
-          <input type="hidden" name="id">
-          <input type="hidden" name="agentId">
-          <div class="form-section">পরিচয়</div>
-          <div class="field"><label>নাম</label><input name="fullName" required></div>
-          <div class="field"><label>প্রোফাইল কার জন্য</label><select name="profileFor"><option>নিজের জন্য</option><option>ছেলে</option><option>মেয়ে</option><option>ভাই</option><option>বোন</option><option>আত্মীয়</option></select></div>
-          <div class="field"><label>লিঙ্গ</label><select name="gender" required><option>মেয়ে</option><option>ছেলে</option><option>অন্যান্য</option></select></div>
-          <div class="field"><label>বাবার নাম</label><input name="fatherName"></div>
-          <div class="field"><label>মায়ের নাম</label><input name="motherName"></div>
-          <div class="form-section">বিবরণ</div>
-          <div class="field"><label>জন্ম তারিখ</label><input name="dob" type="date"></div>
-          <div class="field"><label>ওজন</label><input name="weight" placeholder="৫৫ কেজি"></div>
-          <div class="field"><label>উচ্চতা</label><div class="height-select-row"><select id="heightFeet" aria-label="ফুট"><option value="">ফুট</option><option value="3">3 ফুট</option><option value="4">4 ফুট</option><option value="5">5 ফুট</option><option value="6">6 ফুট</option><option value="7">7 ফুট</option></select><select id="heightInches" aria-label="ইঞ্চি"><option value="">ইঞ্চি</option><option value="0">0 ইঞ্চি</option><option value="1">1 ইঞ্চি</option><option value="2">2 ইঞ্চি</option><option value="3">3 ইঞ্চি</option><option value="4">4 ইঞ্চি</option><option value="5">5 ইঞ্চি</option><option value="6">6 ইঞ্চি</option><option value="7">7 ইঞ্চি</option><option value="8">8 ইঞ্চি</option><option value="9">9 ইঞ্চি</option><option value="10">10 ইঞ্চি</option><option value="11">11 ইঞ্চি</option></select></div><input type="hidden" name="height"></div>
-          <div class="field"><label>গায়ের রং</label><select name="complexion"><option value="">নির্বাচন করুন</option><option>ফর্সা</option><option>উজ্জ্বল শ্যামলা</option><option>শ্যামলা</option><option>গাঢ় শ্যামলা</option></select></div>
-          <div class="field"><label>বৈবাহিক অবস্থা</label><select name="maritalStatus"><option>অবিবাহিত</option><option>বিবাহবিচ্ছিন্ন</option><option>বিধবা/বিপত্নীক</option></select></div>
-          <div class="field"><label>এটি প্রথম বিবাহ?</label><select name="firstMarriage"><option value="">নির্বাচন করুন</option><option>হ্যাঁ</option><option>না</option></select></div>
-          <div class="field"><label>ধর্ম</label><select name="religion"><option>হিন্দু</option><option>মুসলিম</option><option>খ্রিস্টান</option><option>শিখ</option><option>জৈন</option><option>বৌদ্ধ</option><option>অন্যান্য</option></select></div>
-          <div class="field"><label>সম্প্রদায় / সাব-কাস্ট</label><input name="community"></div>
-          <div class="field"><label>মাতৃভাষা</label><select name="motherTongue"><option>বাংলা</option><option>হিন্দি</option><option>ইংরেজি</option><option>উর্দু</option><option>ওড়িয়া</option><option>অসমীয়া</option><option>নেপালি</option><option>অন্যান্য</option></select></div>
-          <div class="field"><label>জাতি</label><select name="caste"><option value="">নির্বাচন করুন</option><option>তফসিলি জাতি</option><option>তফসিলি উপজাতি</option><option>ওবিসি</option><option>জেনারেল</option><option>অন্যান্য</option></select></div>
-          <div class="field"><label>গোত্র</label><input name="gotra" list="gotraSuggestions" placeholder="গোত্র নির্বাচন করুন বা লিখুন"><datalist id="gotraSuggestions"><option value="জানা নেই"></option><option value="কাশ্যপ"></option><option value="ভরদ্বাজ"></option><option value="শাণ্ডিল্য"></option><option value="গৌতম"></option><option value="বশিষ্ঠ"></option><option value="বিশ্বামিত্র"></option><option value="অত্রি"></option><option value="জামদগ্ন্য"></option><option value="পরাশর"></option><option value="কৌশিক"></option><option value="অঙ্গিরা"></option><option value="ভৃগু"></option><option value="গর্গ"></option><option value="কণ্ব"></option><option value="উপমন্যু"></option><option value="মৌদ্গল্য"></option><option value="কাত্যায়ন"></option><option value="সাবর্ণ"></option><option value="হারিত"></option><option value="মৈত্রেয়"></option></datalist></div>
-          <div class="field"><label>লগ্ন / রাশি</label><select name="rashi"><option value="">নির্বাচন করুন</option><option>মেষ</option><option>বৃষ</option><option>মিথুন</option><option>কর্কট</option><option>সিংহ</option><option>কন্যা</option><option>তুলা</option><option>বৃশ্চিক</option><option>ধনু</option><option>মকর</option><option>কুম্ভ</option><option>মীন</option><option>জানা নেই</option></select></div>
-          <div class="form-section">পেশা ও পরিবার</div>
-          <div class="field"><label>শিক্ষাগত যোগ্যতা</label><select name="education"><option value="">নির্বাচন করুন</option><option>মাধ্যমিকের নিচে</option><option>মাধ্যমিক</option><option>উচ্চ মাধ্যমিক</option><option>ডিপ্লোমা</option><option>স্নাতক</option><option>স্নাতকোত্তর</option><option>বি.টেক</option><option>এম.টেক</option><option>এমবিএ</option><option>এমবিবিএস</option><option>পিএইচডি</option><option>অন্যান্য</option></select></div>
-          <div class="field"><label>নিজের পেশা</label><select name="occupation"><option value="">নির্বাচন করুন</option><option>ছাত্র/ছাত্রী</option><option>বেসরকারি চাকরি</option><option>সরকারি চাকরি</option><option>শিক্ষকতা</option><option>ডাক্তার</option><option>ইঞ্জিনিয়ার</option><option>সফটওয়্যার / আইটি</option><option>ব্যবসা</option><option>কৃষিকাজ</option><option>গৃহিণী</option><option>স্বনির্ভর</option><option>অন্যান্য</option></select></div>
-          <div class="field"><label>বাবার পেশা</label><select name="fatherProfession"><option value="">নির্বাচন করুন</option><option>বেসরকারি চাকরি</option><option>সরকারি চাকরি</option><option>শিক্ষকতা</option><option>ডাক্তার</option><option>ইঞ্জিনিয়ার</option><option>ব্যবসা</option><option>কৃষিকাজ</option><option>অবসরপ্রাপ্ত</option><option>কর্মরত নন</option><option>অন্যান্য</option><option>মৃত</option></select></div>
-          <div class="field"><label>মায়ের পেশা</label><select name="motherProfession"><option value="">নির্বাচন করুন</option><option>গৃহিণী</option><option>বেসরকারি চাকরি</option><option>সরকারি চাকরি</option><option>শিক্ষকতা</option><option>ডাক্তার</option><option>ব্যবসা</option><option>অবসরপ্রাপ্ত</option><option>কর্মরত নন</option><option>অন্যান্য</option><option>মৃত</option></select></div>
-          <div class="field"><label>মাসিক আয়</label><select name="income"><option value="">নির্বাচন করুন</option><option>আয় নেই</option><option>৫-১০ হাজার</option><option>১০-২০ হাজার</option><option>২০-৩০ হাজার</option><option>৩০-৫০ হাজার</option><option>৫০-৮০ হাজার</option><option>৮০ হাজার - ১ লক্ষ</option><option>১ লক্ষের বেশি</option><option>বলতে অনিচ্ছুক</option></select></div>
-          <div class="field"><label>বাড়ির ধরন</label><select name="homeType"><option value="">নির্বাচন করুন</option><option>কাঁচা</option><option>পাকা</option><option>টিনের</option><option>ভাড়া</option><option>নিজস্ব বাড়ি</option></select></div>
-          <div class="field"><label>কত নম্বর সন্তান</label><input name="childOrder" type="number" min="1" placeholder="১"></div>
-          <div class="field"><label>ভাই সংখ্যা</label><input name="brothersCount" type="number" min="0"></div>
-          <div class="field"><label>বোন সংখ্যা</label><input name="sistersCount" type="number" min="0"></div>
-          <div class="field full"><label>জীবনের ইচ্ছা</label><input name="lifeWish"></div>
-          <div class="form-section">ঠিকানা ও যোগাযোগ</div>
-          <div class="field"><label>বাড়ি নং / গলি / রাস্তা</label><input name="addressLine"></div>
-          <div class="field"><label>গ্রাম / শহর</label><input name="villageTown"></div>
-          <div class="field"><label>পোস্ট অফিস</label><input name="postOffice"></div>
-          <div class="field"><label>থানা</label><input name="policestation"></div>
-          <div class="field"><label>জেলা</label><select name="district"><option value="">নির্বাচন করুন</option><option>আলিপুরদুয়ার</option><option>বাঁকুড়া</option><option>বীরভূম</option><option>কোচবিহার</option><option>দক্ষিণ দিনাজপুর</option><option>দার্জিলিং</option><option>হুগলি</option><option>হাওড়া</option><option>জলপাইগুড়ি</option><option>ঝাড়গ্রাম</option><option>কালিম্পং</option><option>কলকাতা</option><option>মালদা</option><option>মুর্শিদাবাদ</option><option>নদিয়া</option><option>উত্তর ২৪ পরগনা</option><option>পশ্চিম বর্ধমান</option><option>পশ্চিম মেদিনীপুর</option><option>পূর্ব বর্ধমান</option><option>পূর্ব মেদিনীপুর</option><option>পুরুলিয়া</option><option>দক্ষিণ ২৪ পরগনা</option><option>উত্তর দিনাজপুর</option></select></div>
-          <div class="field"><label>রাজ্য</label><select name="state"><option>পশ্চিমবঙ্গ</option></select></div>
-          <div class="field"><label>পিন কোড</label><input name="pin" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" title="৬ সংখ্যার পিন কোড দিন"></div>
-          <div class="field"><label>ইমেল</label><input name="email" type="email" placeholder="name@example.com"></div>
-          <div class="field"><label>মোবাইল নম্বর *</label><input name="phone" required inputmode="numeric" pattern="[6-9][0-9]{9}" maxlength="10" title="সঠিক ১০ সংখ্যার মোবাইল নম্বর দিন" placeholder="১০ সংখ্যার মোবাইল নম্বর"></div>
-          <div class="field"><label>খাদ্যাভ্যাস</label><select name="diet"><option>আমিষ</option><option>নিরামিষ</option><option>ডিম খান</option></select></div>
-          <div class="form-section">যেমন জীবন সঙ্গী চাই</div>
-          <div class="field"><label>পছন্দের গায়ের রং</label><select name="prefComplexion"><option value="">যেকোনো</option><option>ফর্সা</option><option>সাধারণ</option></select></div>
-          <div class="field"><label>পছন্দের শিক্ষা</label><select name="prefEducationLevel"><option value="">যেকোনো</option><option>সাধারণ</option><option>মাধ্যমিক</option><option>স্নাতক</option><option>স্নাতকোত্তর</option></select></div>
-          <div class="field"><label>পছন্দের বয়স</label><select name="prefAgeRange"><option value="">যেকোনো</option><option>১৮-২৫</option><option>২৫-৩০</option><option>৩০-৩৫</option><option>৩৫+</option></select></div>
-          <div class="field"><label>পছন্দের উচ্চতা</label><select name="prefHeight"><option value="">যেকোনো</option><option>লম্বা</option><option>মাঝারি</option><option>খাটো</option></select></div>
-          <div class="field"><label>পছন্দের পেশা</label><select name="prefLivelihood"><option value="">যেকোনো</option><option>চাকরি</option><option>ব্যবসা</option><option>কৃষিকাজ</option><option>অন্যান্য</option></select></div>
-          <div class="field"><label>পছন্দের আয়</label><select name="prefIncomeType"><option value="">যেকোনো</option><option>নিয়মিত</option><option>অনিয়মিত</option></select></div>
-          <div class="field full"><label>নিজের সম্পর্কে</label><textarea name="about"></textarea></div>
-                    <div class="profile-upload-grid">
-            <div class="upload-field">
-              <label for="photoFile">ছবি আপলোড</label>
-              <input id="photoFile" type="file" accept="image/*">
-              <small class="form-note">Profile photo image file.</small>
-            </div>
-            <div class="upload-field">
-              <label for="documentType">ডকুমেন্ট টাইপ</label>
-              <select name="documentType" id="documentType">
-                <option value="">Select document type</option>
-                <option value="Aadhaar">Aadhaar</option>
-                <option value="Voter">Voter</option>
-                <option value="Other">Other</option>
-              </select>
-              <small class="form-note">Aadhaar, Voter, or other ID proof.</small>
-            </div>
-            <div class="upload-field">
-              <label for="docFile">ভেরিফিকেশন ডকুমেন্ট</label>
-              <input id="docFile" type="file" accept="image/*,.pdf">
-              <small class="form-note">Do not upload password-protected document files.</small>
-            </div>
-          </div>
-          <div class="photo-crop-panel hidden" id="photoCropPanel">
-            <div class="crop-stage" id="cropStage" aria-label="Profile photo crop area">
-              <img id="cropImage" alt="Selected profile photo preview">
-            </div>
-            <div class="crop-controls">
-              <div class="field">
-                <label for="cropZoom">Photo zoom</label>
-                <input id="cropZoom" type="range" min="1" max="3" step="0.01" value="1">
-              </div>
-              <div class="crop-zoom-buttons"><button class="btn btn-soft" type="button" id="zoomOutBtn" aria-label="Zoom out">−</button><button class="btn btn-soft" type="button" id="zoomInBtn" aria-label="Zoom in">+</button><button class="btn btn-soft" type="button" id="resetCropBtn">স্বাভাবিক করুন</button></div>
-              <small class="form-note">ছবিটি টেনে মুখের অবস্থান ঠিক করুন। মাউসের স্ক্রল বা মোবাইলে দুই আঙুল দিয়ে জুম করুন। সেভ করার সময় ছবি নিজে থেকেই সেট হয়ে আপলোড হবে।</small>
-            </div>
-          </div>          <div class="consent-panel">
-              <label>
-                <input id="agreeTerms" type="checkbox" required>
-                <span>
-                  আমি এতদ্বারা ঘোষণা করছি যে, <strong>'বিবাহ বন্ধন ম্যারেজ ব্যুরো'</strong>-কে আমার দ্বারা প্রদত্ত সমস্ত তথ্য সম্পূর্ণ সত্য ও নির্ভুল। যদি ভবিষ্যতে কোনো তথ্য ভুল বা মিথ্যা প্রমাণিত হয়, তবে তার জন্য আমি নিজেই দায়ী থাকব এবং কর্তৃপক্ষ আমার বিরুদ্ধে যেকোনো প্রকার আইনানুগ ব্যবস্থা গ্রহণ করতে পারবে।
-                </span>
-              </label>
-          </div>
-          <div class="form-actions">
-            <button class="btn btn-primary" type="submit">প্রোফাইল সেভ করুন</button>
-          </div>
-        </form>
-      </div>
-    </div>
-  </div>
-
-
-  <div class="modal" id="successModal" aria-hidden="true">
-    <div class="modal-card" style="width:min(460px, 94vw)">
-      <div class="modal-body">
-        <div class="success-result">
-          <div class="success-mark">✓</div>
-          <h4 id="successTitle">Profile submitted successfully</h4>
-          <p id="successMessage">Client profile has been saved.</p>
-          <div class="success-id" id="successProfileId">ID</div>
-          <button class="btn btn-primary" type="button" data-close-modal>OK</button>
-        </div>
-      </div>
-    </div>
-  </div>
-  <div class="modal" id="detailModal" aria-hidden="true">
-    <div class="modal-card">
-      <div class="modal-head">
-        <h3 id="detailTitle">Profile</h3>
-        <button class="btn btn-icon btn-soft" type="button" data-close-modal>×</button>
-      </div>
-      <div class="modal-body" id="detailBody"></div>
-    </div>
-  </div>
-
-
-  <div class="modal bb-franchise-modal" id="franchiseApplicationModal" aria-hidden="true">
-    <div class="modal-card">
-      <div class="modal-head"><div><span class="bb-modal-kicker">JOIN OUR NETWORK</span><h3>Branch / Franchise Application</h3></div><button class="btn btn-icon btn-soft" type="button" data-close-modal aria-label="Close">×</button></div>
-      <div class="modal-body">
-        <p class="bb-franchise-intro">আপনার এলাকার তথ্য দিয়ে আবেদনটি জমা দিন। Head Office থেকে আপনার সঙ্গে যোগাযোগ করা হবে।</p>
-        <form id="franchiseApplicationForm" class="form-grid">
-          <div class="field"><label>আপনার নাম *</label><input name="applicantName" required maxlength="100"></div>
-          <div class="field"><label>মোবাইল নম্বর *</label><input name="phone" required inputmode="tel" maxlength="15"></div>
-          <div class="field"><label>Email</label><input name="email" type="email"></div>
-          <div class="field"><label>জেলা *</label><input name="district" required></div>
-          <div class="field"><label>শহর / এলাকা</label><input name="city"></div>
-          <div class="field"><label>প্রস্তাবিত শাখার স্থান *</label><input name="proposedLocation" required></div>
-          <div class="field"><label>অফিসের ব্যবস্থা আছে?</label><select name="officeAvailable"><option value="">নির্বাচন করুন</option><option>হ্যাঁ</option><option>না</option><option>ব্যবস্থা করা সম্ভব</option></select></div>
-          <div class="field"><label>পূর্ব অভিজ্ঞতা</label><input name="experience" placeholder="ব্যবসা / সার্ভিস / Marriage Bureau"></div>
-          <div class="field full"><label>সম্পূর্ণ ঠিকানা</label><textarea name="address" rows="2"></textarea></div>
-          <div class="field full"><label>আপনার সম্পর্কে / অতিরিক্ত তথ্য</label><textarea name="description" rows="3"></textarea></div>
-          <div class="form-actions full"><button class="btn btn-primary" type="submit"><i class="fa-solid fa-paper-plane"></i> আবেদন জমা দিন</button><span id="franchiseApplicationStatus" class="note" aria-live="polite"></span></div>
-        </form>
-      </div>
-    </div>
-  </div>
-
-  <div class="modal" id="receiptModal" aria-hidden="true">
-    <div class="modal-card" style="width:min(720px, 96vw)">
-      <div class="modal-head">
-        <h3 id="receiptModalTitle">Payment Receipt</h3>
-        <button class="btn btn-icon btn-soft" type="button" data-close-modal>×</button>
-      </div>
-      <div class="modal-body">
-        <div id="receiptBody"></div>
-        <div class="receipt-actions">
-          <label class="bb-receipt-size-label" for="receiptSize">Paper Size <select id="receiptSize"><option value="4x6">4 × 6 inch Receipt</option><option value="a4">A4 Paper</option></select></label>
-          <button class="btn btn-soft" type="button" data-close-modal>Close</button>
-          <button class="btn btn-primary" type="button" id="printReceiptBtn">Print / Save PDF</button>
-        </div>
-      </div>
-    </div>
-  </div>
-  <div class="modal message-modal" id="messageModal" aria-hidden="true">
-    <div class="modal-card message-card">
-      <div class="modal-body">
-        <div class="message-result">
-          <div class="message-mark" id="messageMark">✓</div>
-          <h4 id="messageTitle">কাজ সম্পন্ন হয়েছে</h4>
-          <p id="messageText">আপনার তথ্য সফলভাবে সেভ হয়েছে।</p>
-          <div class="message-detail" id="messageDetail"></div>
-          <button class="btn btn-primary" type="button" data-close-message>ঠিক আছে</button>
-        </div>
-      </div>
-    </div>
-  </div>
-
-
-  <div class="modal" id="meetingModal" aria-hidden="true">
-    <div class="modal-card" style="width:min(760px,96vw)">
-      <div class="modal-head">
-        <h3>Meeting Schedule</h3>
-        <button class="btn btn-icon btn-soft" type="button" data-close-modal>×</button>
-      </div>
-      <div class="modal-body">
-        <form id="meetingForm" class="form-grid" style="grid-template-columns:repeat(2,minmax(0,1fr))">
-          <input type="hidden" name="meetingId">
-          <datalist id="meetingProfileOptions"></datalist>
-          <div class="field">
-            <label>Male Profile ID</label>
-            <input name="maleProfileId" list="meetingProfileOptions" placeholder="BB-M / BND ID" required>
-          </div>
-          <div class="field">
-            <label>Female Profile ID</label>
-            <input name="femaleProfileId" list="meetingProfileOptions" placeholder="BB-F / BND ID" required>
-          </div>
-          <div class="meeting-pair-preview" id="meetingPairPreview"></div>
-          <div class="field">
-            <label>Meeting Date</label>
-            <input name="meetingDate" type="date" required>
-          </div>
-          <div class="field">
-            <label>Meeting Time</label>
-            <input name="meetingTime" type="time" required>
-          </div>
-          <div class="field">
-            <label>Meeting Place</label>
-            <input name="meetingPlace" placeholder="e.g. Bride's residence / Bibah Bandhan office" required>
-          </div>
-          <div class="field full">
-            <label>Full Meeting Address</label>
-            <textarea name="meetingAddress" rows="2" placeholder="Enter complete meeting address"></textarea>
-          </div>
-          <div class="field">
-            <label>Duration</label>
-            <select name="duration">
-              <option value="30">30 min</option>
-              <option value="45">45 min</option>
-              <option value="60">60 min</option>
-            </select>
-          </div>
-          <div class="field">
-            <label>Meeting Type</label>
-            <select name="meetingType">
-              <option>Family Meeting</option>
-              <option>Client Meeting</option>
-              <option>Follow-up Meeting</option>
-            </select>
-          </div>
-          <div class="field">
-            <label>Status</label>
-            <select name="status">
-              <option>Proposed</option>
-              <option>Scheduled</option>
-              <option>Confirmed</option>
-              <option>Completed</option>
-              <option>Follow-up</option>
-              <option>Cancelled</option>
-              <option>No Show</option>
-            </select>
-          </div>
-          <div class="field">
-            <label>Next Action Date</label>
-            <input name="nextActionDate" type="date">
-          </div>
-          <div class="field">
-            <label>Male Family Opinion</label>
-            <select name="maleFamilyOpinion">
-              <option value="">Not recorded</option>
-              <option>Interested</option>
-              <option>Not Interested</option>
-              <option>Need More Time</option>
-            </select>
-          </div>
-          <div class="field">
-            <label>Female Family Opinion</label>
-            <select name="femaleFamilyOpinion">
-              <option value="">Not recorded</option>
-              <option>Interested</option>
-              <option>Not Interested</option>
-              <option>Need More Time</option>
-            </select>
-          </div>
-          <div class="field full">
-            <label>Admin Remarks</label>
-            <textarea name="adminRemarks" rows="4" placeholder="Meeting result, follow-up note, family feedback"></textarea>
-          </div>
-          <div class="form-actions">
-            <button class="btn btn-soft" type="button" data-close-modal>Close</button>
-            <button class="btn btn-primary" type="submit">Save Meeting</button>
-          </div>
-        </form>
-      </div>
-    </div>
-  </div>
-  <div class="modal" id="profileNoteModal" aria-hidden="true">
-    <div class="modal-card message-card">
-      <div class="modal-head">
-        <h3 id="profileNoteTitle">Client Note</h3>
-        <button class="btn btn-icon btn-soft" type="button" data-close-modal>×</button>
-      </div>
-      <div class="modal-body">
-        <form id="profileNoteForm">
-          <p class="note" id="profileNoteClient"></p>
-          <p class="note" id="profileNoteHelp"></p>
-          <div class="field">
-            <label for="profileNoteText">Remark</label>
-            <textarea id="profileNoteText" rows="7" placeholder="Write client requirement or verification remark"></textarea>
-          </div>
-          <button class="btn btn-primary" type="submit">Save Note</button>
-        </form>
-      </div>
-    </div>
-  </div>
-
-  <div class="modal" id="marriageModal" aria-hidden="true">
-    <div class="modal-card message-card">
-      <div class="modal-head">
-        <h3>Marriage Complete</h3>
-        <button class="btn btn-icon btn-soft" type="button" data-close-modal>×</button>
-      </div>
-      <div class="modal-body">
-        <form id="marriageForm">
-          <p class="note" id="marriageClient"></p>
-          <div class="field">
-            <label>Marriage Date</label>
-            <input type="date" name="marriageDate" required>
-          </div>
-          <div class="field">
-            <label>Married With Profile ID</label>
-            <input name="marriedWithProfileId" placeholder="BND...">
-          </div>
-          <div class="field">
-            <label>Married With Name</label>
-            <input name="marriedWithName" placeholder="Client name">
-          </div>
-          <div class="field">
-            <label>Marriage Note</label>
-            <textarea name="marriageNote" rows="5" placeholder="Any note about this marriage"></textarea>
-          </div>
-          <button class="btn btn-primary" type="submit">Save Marriage</button>
-        </form>
-      </div>
-    </div>
-  </div>
-
-  <div class="modal" id="serviceAgreementModal" aria-hidden="true">
-    <div class="modal-card message-card">
-      <div class="modal-head">
-        <h3>Service Charge Agreement</h3>
-        <button class="btn btn-icon btn-soft" type="button" data-close-modal>×</button>
-      </div>
-      <div class="modal-body">
-        <form id="serviceAgreementForm" class="form-grid" style="grid-template-columns:repeat(2,minmax(0,1fr))">
-          <p class="note full" id="serviceAgreementClient"></p>
-          <div class="field">
-            <label>Registration Charge</label>
-            <input name="registrationFee" type="number" min="0" step="1" value="0">
-          </div>
-          <div class="field">
-            <label>Meeting Charge</label>
-            <input name="meetingFee" type="number" min="0" step="1" value="1000">
-          </div>
-          <div class="field full">
-            <label>Marriage / Service Charge</label>
-            <input name="agreementAmount" type="number" min="0" step="1" required>
-          </div>
-          <div class="field full">
-            <label>Agreement Note</label>
-            <textarea name="agreementNote" rows="4" placeholder="Service charge note"></textarea>
-          </div>
-          <div class="form-actions">
-            <button class="btn btn-soft" type="button" data-close-modal>Close</button>
-            <button class="btn btn-primary" type="submit">Save Agreement</button>
-          </div>
-        </form>
-      </div>
-    </div>
-  </div>
-
-  <div class="modal" id="agreementUploadModal" aria-hidden="true">
-    <div class="modal-card message-card">
-      <div class="modal-head">
-        <h3>Upload Agreement Scan</h3>
-        <button class="btn btn-icon btn-soft" type="button" data-close-modal>×</button>
-      </div>
-      <div class="modal-body">
-        <form id="agreementUploadForm">
-          <p class="note" id="agreementUploadClient"></p>
-          <div class="field">
-            <label>Agreement Scan File</label>
-            <input name="agreementScanFile" type="file" accept="image/*,.pdf" required>
-          </div>
-          <div class="form-actions">
-            <button class="btn btn-soft" type="button" data-close-modal>Close</button>
-            <button class="btn btn-primary" type="submit">Upload Scan</button>
-          </div>
-        </form>
-      </div>
-    </div>
-  </div>
-
-  <div class="modal" id="otherDocumentUploadModal" aria-hidden="true">
-    <div class="modal-card message-card">
-      <div class="modal-head">
-        <h3>Upload Other Document</h3>
-        <button class="btn btn-icon btn-soft" type="button" data-close-modal>×</button>
-      </div>
-      <div class="modal-body">
-        <form id="otherDocumentUploadForm">
-          <p class="note" id="otherDocumentUploadClient"></p>
-          <div class="field">
-            <label>Document Name</label>
-            <input name="otherDocumentName" placeholder="Self declaration, ID proof, divorce paper...">
-          </div>
-          <div class="field">
-            <label>Other Document File</label>
-            <input name="otherDocumentFile" type="file" accept="image/*,.pdf" required>
-          </div>
-          <div class="form-actions">
-            <button class="btn btn-soft" type="button" data-close-modal>Close</button>
-            <button class="btn btn-primary" type="submit">Upload Document</button>
-          </div>
-        </form>
-      </div>
-    </div>
-  </div>
-
-  <div class="modal" id="agentDetailModal" aria-hidden="true">
-    <div class="modal-card" style="width:min(820px,96vw)">
-      <div class="modal-head">
-        <h3 id="agentDetailTitle">Agent Profile</h3>
-        <button class="btn btn-icon btn-soft" type="button" data-close-modal>×</button>
-      </div>
-      <div class="modal-body">
-        <div id="agentDetailBody"></div>
-        <div class="row-actions" id="agentDetailActions" style="margin-top:14px"></div>
-      </div>
-    </div>
-  </div>
-
-  <div class="modal" id="agentAgreementUploadModal" aria-hidden="true">
-    <div class="modal-card message-card">
-      <div class="modal-head">
-        <h3>Upload Agent Agreement Scan</h3>
-        <button class="btn btn-icon btn-soft" type="button" data-close-modal>×</button>
-      </div>
-      <div class="modal-body">
-        <form id="agentAgreementUploadForm">
-          <p class="note" id="agentAgreementUploadAgent"></p>
-          <div class="field">
-            <label>Signed Agent Agreement Scan</label>
-            <input name="agentAgreementScanFile" type="file" accept="image/*,.pdf" required>
-          </div>
-          <div class="form-actions">
-            <button class="btn btn-soft" type="button" data-close-modal>Close</button>
-            <button class="btn btn-primary" type="submit">Upload Scan</button>
-          </div>
-        </form>
-      </div>
-    </div>
-  </div>
-
-  <div class="modal" id="agentIdCardModal" aria-hidden="true">
-    <div class="modal-card" style="width:min(420px,96vw)">
-      <div class="modal-head">
-        <h3>Agent ID Card</h3>
-        <button class="btn btn-icon btn-soft" type="button" data-close-modal>×</button>
-      </div>
-      <div class="modal-body">
-        <div id="agentIdCardBody"></div>
-        <div class="receipt-actions">
-          <button class="btn btn-soft" type="button" data-close-modal>Close</button>
-          <button class="btn btn-primary" type="button" id="printAgentIdBtn">Print ID Card</button>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <div class="toast" id="toast"></div>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-  <script src="index.js?v=20261126-v7-finance"></script>
 
 <style id="bb-superadmin-colorful-glass-refresh">
 /* ===== Public-facing website refresh: warm, refined matrimonial identity ===== */
@@ -6523,7 +5073,6 @@ body:not(.dashboard-mode) .login-create-btn { border-radius:999px!important; }
   .sa-card { padding:15px; }
   .sa-card-head { align-items:flex-start; }
 }
-</style>
 </style>
 
 
@@ -7283,6 +5832,1457 @@ body.dashboard-mode.sa-workspace-active .btn-soft,
 @media(prefers-reduced-motion:reduce){#loginModal .login-card{animation:none!important;transition:none!important}}
 
 </style>
+
+</head>
+<body class="bn protect-page">
+  <header class="topbar">
+    <div class="container nav">
+      <a class="brand" href="#home">
+        <span class="brand-mark"><img class="brand-logo" src="https://bibah-bandhan.com/bibah-bandhan-logo.png" alt="বিবাহ বন্ধন logo"></span>
+        <span class="brand-text-hidden">বিবাহ বন্ধন</span>
+      </a>
+      <nav class="nav-links" aria-label="Main navigation">
+        <a href="profile.html">Profiles</a>
+        <a href="#about">About</a>
+        <a href="#stories">Stories</a>
+        <a href="#contact">Contact</a>
+        <a href="support.html">Support</a>
+        <a href="legal.html">Legal</a>
+        <button class="btn btn-soft" type="button" data-open-login="login"><i class="fa-solid fa-right-to-bracket"></i>Office Login</button>
+        <button type="button" class="btn btn-primary" style="color: #ffffff;" data-open-profile>প্রোফাইল তৈরি</button>
+      </nav>
+    </div>
+  </header>
+
+  <main id="home">
+    <section class="hero public-view">
+      <div class="container hero-grid">
+        <div class="hero-copy" aria-hidden="true"></div>
+        <div class="hero-slideshow" aria-label="বিবাহ বন্ধন slideshow">
+          <div class="hero-slide"><img src="https://bibah-bandhan.com/p1.png" alt="বিবাহ বন্ধন matrimonial banner"></div>
+          <div class="hero-slide"><img src="https://bibah-bandhan.com/p2.png" alt="বিবাহ বন্ধন wedding banner"></div>
+          <div class="hero-slide"><img src="https://bibah-bandhan.com/p3.png" alt="বিবাহ বন্ধন family banner"></div>
+          <div class="hero-slide"><img src="https://bibah-bandhan.com/p4.png" alt="বিবাহ বন্ধন service banner"></div>
+          <button class="hero-floating-profile" type="button" data-open-profile>
+            <span>প্রোফাইল তৈরি</span>
+            <small>আজই রেজিস্ট্রেশন করুন</small>
+          </button>
+          <div class="hero-slide-dots" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+        </div>
+        <div class="hero-seo-copy">
+          <h1 style="color: #fff5a5;">💗 বিবাহ বন্ধন 💗</h1> <p>একটি বিশ্বস্ত Matrimony — একাধিক শাখা, একটাই পরিচয়</p>
+        </div>
+      </div>
+    </section>
+    <section class="quick-search public-view" aria-label="Quick match search">
+      <div class="container">
+        <form id="quickSearch" class="search-panel filters">
+          <div class="field">
+            <label>আমি খুঁজছি</label>
+            <select name="gender">
+              <option value="">সব</option>
+              <option value="মেয়ে">পাত্রী</option>
+              <option value="ছেলে">পাত্র</option>
+            </select>
+          </div>
+          <div class="field"><label>বয়স থেকে</label><input name="ageMin" type="number" min="18" max="80" placeholder="18"></div>
+          <div class="field"><label>বয়স পর্যন্ত</label><input name="ageMax" type="number" min="18" max="80" placeholder="35"></div>
+          <div class="field"><label>জেলা / শহর</label><input name="city" placeholder="দক্ষিণ দিনাজপুর"></div>
+          <button class="btn btn-primary" type="submit">Quick Match</button>
+        </form>
+      </div>
+    </section>
+    <section id="browse" class="public-view">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <h2>Featured Profiles</h2>
+            <p>Only verified profiles are visible publicly.</p>
+          </div>
+          <button class="btn btn-soft" type="button" id="resetFilters">Reset Filters</button>
+        </div>
+        <div class="browse-layout">
+          <aside class="panel">
+            <h3>Refine Search</h3>
+            <form id="sideFilters" class="filters" style="grid-template-columns:1fr">
+              <div class="field"><label>শিক্ষা</label><input name="education" placeholder="স্নাতক / এমবিএ"></div>
+              <div class="field"><label>পেশা</label><input name="occupation" placeholder="চাকরি / ব্যবসা"></div>
+              <div class="field"><label>সম্প্রদায়</label><input name="community" placeholder="সম্প্রদায়"></div>
+              <div class="field"><label>বৈবাহিক অবস্থা</label><select name="maritalStatus"><option value="">যেকোনো</option><option>অবিবাহিত</option><option>বিবাহবিচ্ছিন্ন</option><option>বিধবা/বিপত্নীক</option></select></div>
+              <button class="btn btn-gold" type="submit">প্রয়োগ করুন</button>
+            </form>
+          </aside>
+          <div>
+            <div id="cards" class="cards"></div>
+            <div class="section-head" style="justify-content:center;margin-top:20px">
+              <button class="btn btn-soft" type="button" id="showAllProfilesBtn" hidden>All Profiles</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="stories" class="public-view">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <h2>Success Stories</h2>
+            <p>Families, agents and verified data together make the process easier.</p>
+          </div>
+        </div>
+        <div class="cards" id="storyCards">
+          <article class="panel"><h3>Success stories loading...</h3><p class="note">Published stories will appear here after admin approval.</p></article>
+        </div>
+        <div class="section-head" style="justify-content:center;margin-top:20px">
+          <button class="btn btn-soft" type="button" id="showAllStoriesBtn" hidden>All Success Stories</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="about" class="about-band public-view">
+      <div class="container about-grid">
+        <div class="about-copy">
+          <h2>একটি নেটওয়ার্ক, আপনার পরিবারের পাশে</h2>
+          <p>বিবাহ বন্ধন একটি সমন্বিত Marriage Bureau Network। আমাদের বিভিন্ন শাখার মাধ্যমে পাত্র-পাত্রীর প্রোফাইল সংগ্রহ, তথ্য যাচাই, উপযুক্ত সম্বন্ধ খোঁজা এবং পরিবারসহ আলোচনার ব্যবস্থা করা হয়। প্রতিটি শাখা একই ব্র্যান্ড, নীতিমালা ও গোপনীয়তার প্রতিশ্রুতি নিয়ে কাজ করে।</p>
+          <span class="service-badge">আমাদের সেবা</span>
+          <div class="about-points">
+            <div class="about-point"><strong>পাত্র-পাত্রীর রেজিস্ট্রেশন</strong><span>পরিবারের প্রয়োজন অনুযায়ী profile তৈরি ও সংরক্ষণ।</span></div>
+            <div class="about-point"><strong>যাচাইকৃত তথ্য সংগ্রহ</strong><span>প্রয়োজনীয় তথ্য সাজিয়ে admin approval-এর মাধ্যমে প্রকাশ।</span></div>
+            <div class="about-point"><strong>পরিবারসহ সাক্ষাৎ</strong><span>অফিসে সরাসরি সাক্ষাৎ ও কথোপকথনের সুবিধা।</span></div>
+            <div class="about-point"><strong>নিরাপদ ও গোপনীয় পরিষেবা</strong><span>ব্যক্তিগত তথ্য যত্নের সাথে পরিচালনা করা হয়।</span></div>
+            <div class="about-point"><strong>পছন্দ অনুযায়ী সন্ধান</strong><span>আপনার পছন্দ অনুযায়ী উপযুক্ত সম্বন্ধ খুঁজতে সহায়তা।</span></div>
+            <div class="about-point"><strong>বিশ্বাস, নিরাপত্তা, গোপনীয়তা</strong><span>এই তিনটি প্রতিশ্রুতিই বিবাহ বন্ধনের ভিত্তি।</span></div>
+          </div>
+        </div>
+        <div class="about-visual"><img class="poster-preview" src="https://bibah-bandhan.com/bibah-bandhan-poster.jpg" alt="বিবাহ বন্ধন পরিষেবা poster"></div>
+      </div>
+    </section>
+
+    <section id="process" class="public-view">
+  <div class="container">
+    <div class="section-head">
+      <div>
+        <h2>কীভাবে কাজ করে</h2>
+        <p>প্রোফাইল তৈরি থেকে শুরু করে যাচাই ও অনুমোদন পর্যন্ত পুরো প্রক্রিয়াটি সহজ ও সুসংগঠিতভাবে পরিচালিত হয়।</p>
+      </div>
+    </div>
+
+<div class="work-grid">
+
+  <article class="work-card" data-step="1">
+    <strong>প্রোফাইল তৈরি</strong>
+    <p>
+      ক্লায়েন্ট বা পরিবারের কাছ থেকে প্রয়োজনীয় তথ্য সংগ্রহ করে
+      বিস্তারিত প্রোফাইল তৈরি করা হয়। এজেন্টরাও লগইন করে
+      তাদের ক্লায়েন্টদের প্রোফাইল যুক্ত করতে পারেন।
+    </p>
+  </article>
+
+  <article class="work-card" data-step="2">
+    <strong>যাচাই ও সম্পাদনা</strong>
+    <p>
+      জমা দেওয়া প্রোফাইলের তথ্য যাচাই করা হয়। কোনো তথ্য অসম্পূর্ণ
+      বা ভুল থাকলে তা সংশোধন করে প্রোফাইলটি অনুমোদনের জন্য প্রস্তুত
+      করা হয়।
+    </p>
+  </article>
+
+  <article class="work-card" data-step="3">
+    <strong>অনুমোদন ও খোঁজ</strong>
+    <p>
+      যাচাই ও অনুমোদনের পর প্রোফাইলটি পাবলিক সার্চে প্রদর্শিত হয়।
+      প্রয়োজন অনুযায়ী অ্যাডমিন ড্যাশবোর্ড থেকে প্রোফাইল ও এজেন্টদের
+      তথ্য পরিচালনা করা যায়।
+    </p>
+  </article>
+
+</div>
+
+  </div>
+</section>
+
+    <section id="dakshin-dinajpur-matrimony" class="local-seo-band public-view">
+      <div class="container local-seo-content">
+        <h2>Matrimony in Dakshin Dinajpur</h2>
+        <p>বিবাহ বন্ধন দক্ষিণ দিনাজপুরের একটি Bengali matrimony ও marriage bureau পরিষেবা। তপন, বালুরঘাট, গঙ্গারামপুর, বুনিয়াদপুর, কুশমন্ডি, কুমারগঞ্জ, হিলি, হরিরামপুর এবং আশেপাশের এলাকার পাত্র-পাত্রীর জন্য আমরা পরিবারভিত্তিক যোগাযোগ, প্রোফাইল রেজিস্ট্রেশন, তথ্য যাচাই এবং অফিসে সাক্ষাতের ব্যবস্থা করি।</p>
+        <p>আপনি যদি Google-এ matrimony in Dakshin Dinajpur, Bengali marriage bureau near me, পাত্র পাত্রী দক্ষিণ দিনাজপুর, matrimony in Balurghat বা matrimony in Gangarampur খুঁজে থাকেন, তাহলে বিবাহ বন্ধন আপনার পরিবারের জন্য স্থানীয় ও সহজ যোগাযোগের একটি নির্ভরযোগ্য জায়গা।</p>
+        <div class="local-seo-tags" aria-label="Service locations">
+          <span>Dakshin Dinajpur Matrimony</span>
+          <span>Bengali Marriage Bureau</span>
+          <span>Tapan</span>
+          <span>Balurghat</span>
+          <span>Gangarampur</span>
+          <span>Buniadpur</span>
+          <span>Kushmandi</span>
+          <span>Hili</span>
+        </div>
+      </div>
+    </section>
+
+
+    <section id="contact" class="contact-band public-view">
+      <div class="container contact-grid">
+        <div class="contact-copy">
+          <h2>আমাদের Branch Network</h2>
+          <p>আপনার নিকটবর্তী বিবাহ বন্ধন শাখার সঙ্গে যোগাযোগ করুন। প্রতিটি শাখা একই কেন্দ্রীয় নেটওয়ার্কের অংশ।</p>
+          <div class="hero-actions">
+            <button class="btn btn-gold" type="button" data-open-profile>প্রোফাইল তৈরি করুন</button>
+            <button class="btn btn-soft" type="button" data-open-login="login">একটি লগইন</button>
+          </div>
+        </div>
+        <div class="contact-cards" id="publicBranchDirectory">
+          <article class="contact-card branch-directory-loading"><strong>Branch Network</strong><span>শাখার তথ্য লোড হচ্ছে…</span></article>
+        </div>
+      </div>
+    </section>
+
+    <section id="dashboardSection" class="hidden">
+      <div class="admin-layout dashboard-shell">
+          <aside class="admin-sidebar dashboard-side">
+            <div class="admin-sidebar-brand">
+              <img src="https://bibah-bandhan.com/bibah-bandhan-logo.png" alt="বিবাহ বন্ধন">
+            </div>
+            <nav id="dashboardTabs" class="admin-nav" aria-label="Dashboard menu"></nav>
+            <div class="admin-sidebar-meta">
+              <p class="note" id="sessionInfo"></p>
+              <div id="agentCommissionBar" class="agent-commission-bar hidden">
+                <div class="comm-item"><strong id="commReg">30%</strong><span>Registration Commission</span></div>
+                <div class="comm-item"><strong id="commMarriage">25%</strong><span>Marriage Commission</span></div>
+                <div class="comm-item"><strong id="commLevel">-</strong><span>Level</span></div>
+                <div class="comm-item"><strong id="commAgentId">-</strong><span>Agent ID</span></div>
+              </div>
+            </div>
+            <div class="admin-sidebar-actions dashboard-actions">
+              <button class="btn btn-primary" type="button" data-open-profile>Add Client Profile</button>
+              <button class="btn btn-soft hidden" type="button" id="agentIdCardBtn">ID Card</button>
+              <button class="btn btn-soft" type="button" id="logoutBtn">Logout</button>
+            </div>
+          </aside>
+          <div class="admin-main-wrap dashboard-main">
+            <header class="admin-topbar">
+              <div class="admin-search-wrap">
+                <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+                <input id="dashboardSearch" type="search" placeholder="Search profiles, agents, payments…" autocomplete="off">
+              </div>
+              <div class="admin-topbar-tools">
+                <button type="button" class="admin-notify" id="adminNotifyBtn" title="Notifications" aria-label="Notifications">
+                  <i class="fa-regular fa-bell"></i>
+                  <span class="admin-notify-badge" id="adminNotifyCount">0</span>
+                </button>
+                <div class="admin-user">
+                  <div class="admin-user-avatar" id="agentDashboardPhoto"></div>
+                  <div class="admin-user-text">
+                    <strong id="sessionName">Logged in</strong>
+                    <small id="sessionRoleLabel">Admin</small>
+                  </div>
+                </div>
+              </div>
+            </header>
+            <div class="admin-content">
+            <div class="admin-welcome-row">
+              <div>
+                <h2 id="dashboardTitle">Dashboard</h2>
+                <p id="dashboardSub">Manage profiles and agents.</p>
+              </div>
+              <time id="adminClock" datetime=""></time>
+            </div>
+
+            <div id="dashboardOverview" class="hidden">
+              <div class="admin-stat-grid">
+                <div class="admin-stat-card">
+                  <div class="admin-stat-icon pink"><i class="fa-solid fa-users"></i></div>
+                  <div class="admin-stat-body">
+                    <span>Total Profiles</span>
+                    <strong id="dashOverviewProfiles">0</strong>
+                    <div class="admin-stat-trend" id="dashTrendProfiles"></div>
+                  </div>
+                </div>
+                <div class="admin-stat-card">
+                  <div class="admin-stat-icon blue"><i class="fa-solid fa-user-tie"></i></div>
+                  <div class="admin-stat-body">
+                    <span>Total Agents</span>
+                    <strong id="dashOverviewAgents">0</strong>
+                    <div class="admin-stat-trend" id="dashTrendAgents"></div>
+                  </div>
+                </div>
+                <div class="admin-stat-card">
+                  <div class="admin-stat-icon green"><i class="fa-solid fa-indian-rupee-sign"></i></div>
+                  <div class="admin-stat-body">
+                    <span>Total Payments</span>
+                    <strong id="dashOverviewPayments">₹0</strong>
+                    <div class="admin-stat-trend" id="dashTrendPayments"></div>
+                  </div>
+                </div>
+                <div class="admin-stat-card">
+                  <div class="admin-stat-icon orange"><i class="fa-solid fa-hand-holding-dollar"></i></div>
+                  <div class="admin-stat-body">
+                    <span>Agent Payouts</span>
+                    <strong id="dashOverviewPayouts">₹0</strong>
+                    <div class="admin-stat-trend" id="dashTrendPayouts"></div>
+                  </div>
+                </div>
+                <div class="admin-stat-card">
+                  <div class="admin-stat-icon purple"><i class="fa-solid fa-receipt"></i></div>
+                  <div class="admin-stat-body">
+                    <span>Common Expenses</span>
+                    <strong id="dashOverviewExpenses">₹0</strong>
+                    <div class="admin-stat-trend" id="dashTrendExpenses"></div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="admin-charts-row">
+                <div class="admin-panel">
+                  <div class="admin-panel-head"><h3>Monthly Overview</h3></div>
+                  <div class="admin-chart-wrap"><canvas id="chartMonthlyOverview"></canvas></div>
+                </div>
+                <div class="admin-panel">
+                  <div class="admin-panel-head"><h3>Profile Status</h3></div>
+                  <div class="admin-donut-wrap">
+                    <canvas id="chartProfileStatus"></canvas>
+                    <div class="admin-legend" id="profileStatusLegend"></div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="admin-widgets-row">
+                <div class="admin-widgets-left">
+                  <div class="admin-panel">
+                    <div class="admin-panel-head"><h3>Recent Profiles</h3></div>
+                    <div class="table-wrap" style="box-shadow:none;border:none;padding:0">
+                      <table class="admin-mini-table">
+                        <thead><tr><th>Photo</th><th>Name</th><th>Age</th><th>Location</th><th>Status</th></tr></thead>
+                        <tbody id="overviewRecentProfiles"></tbody>
+                      </table>
+                    </div>
+                  </div>
+                  <div class="admin-panel">
+                    <div class="admin-panel-head"><h3>Recent Payments</h3></div>
+                    <table class="admin-mini-table">
+                      <thead><tr><th>Date</th><th>User</th><th>Amount</th><th>Status</th></tr></thead>
+                      <tbody id="overviewRecentPayments"></tbody>
+                    </table>
+                  </div>
+                  <div class="admin-panel">
+                    <div class="admin-panel-head"><h3>Recent Stories</h3></div>
+                    <div class="admin-story-grid" id="overviewStories"></div>
+                  </div>
+                  <div class="admin-panel">
+                    <div class="admin-panel-head"><h3>Common Expenses</h3></div>
+                    <table class="admin-mini-table">
+                      <thead><tr><th>Date</th><th>Description</th><th>Amount</th></tr></thead>
+                      <tbody id="overviewExpenses"></tbody>
+                    </table>
+                  </div>
+                </div>
+                <div class="admin-widgets-right">
+                  <div class="admin-panel">
+                    <div class="admin-panel-head"><h3>Quick Actions</h3></div>
+                    <div class="admin-quick-grid">
+                      <button type="button" class="admin-quick-btn pink" data-open-profile><i class="fa-solid fa-user-plus"></i>Add Profile</button>
+                      <button type="button" class="admin-quick-btn blue" data-goto-tab="agentForm"><i class="fa-solid fa-user-tie"></i>Add Agent</button>
+                      <button type="button" class="admin-quick-btn green" data-goto-tab="payments"><i class="fa-solid fa-wallet"></i>Record Payment</button>
+                      <button type="button" class="admin-quick-btn orange" data-goto-tab="commonExpenses"><i class="fa-solid fa-file-invoice"></i>Add Expense</button>
+                      <button type="button" class="admin-quick-btn purple" data-goto-tab="stories"><i class="fa-solid fa-camera"></i>Upload Story</button>
+                      <button type="button" class="admin-quick-btn teal" data-goto-tab="profiles"><i class="fa-solid fa-gear"></i>Settings</button>
+                    </div>
+                  </div>
+                  <div class="admin-panel">
+                    <div class="admin-panel-head"><h3>Agent Overview</h3></div>
+                    <div class="admin-agent-list" id="overviewAgents"></div>
+                  </div>
+                  <div class="admin-panel">
+                    <div class="admin-panel-head"><h3>Recent Activity</h3></div>
+                    <div class="admin-activity" id="overviewActivity"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div id="agentDashStats" class="dash-grid">
+              <div class="dash-card"><strong id="dashTotal">0</strong><span>Active clients</span></div>
+              <div class="dash-card"><strong id="dashPending">0</strong><span>Pending</span></div>
+              <div class="dash-card"><strong id="dashVerified">0</strong><span>Verified</span></div>
+              <div class="dash-card"><strong id="dashMarriages">0</strong><span>Total marriages</span></div>
+              <div class="dash-card"><strong id="dashMonthMarriages">0</strong><span>This month marriages</span></div>
+              <div class="dash-card"><strong id="dashAgents">0</strong><span>Agents</span></div>
+            </div>
+            <div id="agentTools" class="panel hidden" style="margin-bottom:16px">
+              <div class="section-head" style="margin-bottom:12px">
+                <div><h2 style="font-size:1.2rem">Create / Manage Agent</h2></div>
+              </div>
+              <form id="agentForm" class="form-grid">
+                <input type="hidden" name="id">
+                <div class="form-section">Personal & Contact</div>
+                <div class="field"><label>Name</label><input name="name" required></div>
+                <div class="field"><label>Gender</label><select name="gender"><option value="">Select</option><option>Male</option><option>Female</option><option>Other</option></select></div>
+                <div class="field"><label>Date of Birth</label><input name="dob" type="date"></div>
+                <div class="form-section">Address Details</div>
+
+                  <div class="field">
+                    <label>House No</label>
+                    <input name="houseNo">
+                  </div>
+
+                  <div class="field">
+                    <label>Village / Town</label>
+                    <input name="villageTown">
+                  </div>
+
+                  <div class="field">
+                    <label>Post Office</label>
+                    <input name="postOffice">
+                  </div>
+
+                  <div class="field">
+                    <label>Police Station</label>
+                    <input name="policeStation">
+                  </div>
+
+                  <div class="field">
+                    <label>District</label>
+                    <input name="district">
+                  </div>
+
+                  <div class="field">
+                    <label>State</label>
+                    <input name="state" value="West Bengal">
+                  </div>
+
+                  <div class="field">
+                    <label>PIN Code</label>
+                    <input name="pinCode" maxlength="6">
+                  </div>
+                <div class="field"><label>Phone</label><input name="phone" required inputmode="numeric" pattern="[6-9][0-9]{9}" maxlength="10"></div>
+                <div class="field"><label>WhatsApp Number</label><input name="whatsapp" inputmode="numeric" maxlength="10"></div>
+                <div class="field"><label>Email ID</label><input name="email" type="email"></div>
+                <div class="form-section">Identification & Financial</div>
+                <div class="field"><label>Aadhaar Number</label><input name="aadhaar" inputmode="numeric" maxlength="12"></div>
+                <div class="form-section">Bank Details</div>
+
+<div class="field">
+  <label>Bank Name</label>
+  <select name="bankName">
+    <option value="">Select Bank</option>
+    <option>State Bank of India</option>
+    <option>Punjab National Bank</option>
+    <option>Bank of Baroda</option>
+    <option>Canara Bank</option>
+    <option>Union Bank of India</option>
+    <option>HDFC Bank</option>
+    <option>ICICI Bank</option>
+    <option>Axis Bank</option>
+    <option>Bandhan Bank</option>
+  </select>
+</div>
+
+<div class="field">
+  <label>IFSC Code</label>
+  <input name="ifscCode">
+</div>
+
+<div class="field">
+  <label>Account Number</label>
+  <input name="accountNumber">
+</div>
+
+<div class="field">
+  <label>Account Holder Name</label>
+  <input name="accountHolderName">
+</div>
+                <div class="field"><label>UPI ID (If Any)</label><input name="upiId"></div>
+                <div class="form-section">Work & Commission</div>
+                <div class="field"><label>Working Area</label><input name="area" placeholder="Kolkata / Dinajpur"></div>
+                <div class="field"><label>Level</label><select name="level"><option>Standard</option><option>Silver</option><option>Gold</option><option>Platinum</option></select></div>
+                <div class="field"><label>Registration Commission %</label><input name="regCommission" type="number" min="0" max="100" value="30"></div>
+                <div class="field"><label>Marriage Commission %</label><input name="marriageCommission" type="number" min="0" max="100" value="25"></div>
+                <div class="field"><label>Password</label><input name="password" type="password" minlength="10" autocomplete="new-password" placeholder="কমপক্ষে ১০ অক্ষরের নতুন পাসওয়ার্ড"></div>
+                <div class="field"><label>Status</label><select name="status"><option>active</option><option>pending</option><option>blocked</option></select></div>
+                <div class="form-section">Uploads</div>
+                <div class="profile-upload-grid">
+                  <div class="upload-field"><label>Photo Upload</label><input type="file" id="agentPhotoFile" accept="image/*"></div>
+                  <div class="upload-field"><label>Aadhaar Upload</label><input type="file" id="agentAadhaarFile" accept="image/*,.pdf"></div>
+                  <div class="upload-field"><label>Bank Document Upload</label><input type="file" id="agentBankFile" accept="image/*,.pdf"></div>
+                </div>
+                <button class="btn btn-green" type="submit">Save Agent</button>
+                <button class="btn btn-soft" type="button" id="clearAgentForm">Clear</button>
+              </form>
+            </div>
+            <div id="myAccountTools" class="panel hidden" style="margin-bottom:16px">
+              <div class="section-head" style="margin-bottom:12px">
+                <div><h2 style="font-size:1.2rem">My Account</h2><p>View and update your agent profile details.</p></div>
+              </div>
+              <form id="myAccountForm" class="form-grid">
+                <div class="form-section">Personal Details</div>
+                <div class="field"><label>Name</label><input name="name" required></div>
+                <div class="field"><label>Gender</label><select name="gender"><option value="">Select</option><option>Male</option><option>Female</option><option>Other</option></select></div>
+                <div class="field"><label>Date of Birth</label><input name="dob" type="date"></div>
+                <div class="form-section">Address Details</div>
+
+                  <div class="field">
+                    <label>House No</label>
+                    <input name="houseNo">
+                  </div>
+
+                  <div class="field">
+                    <label>Village / Town</label>
+                    <input name="villageTown">
+                  </div>
+
+                  <div class="field">
+                    <label>Post Office</label>
+                    <input name="postOffice">
+                  </div>
+
+                  <div class="field">
+                    <label>Police Station</label>
+                    <input name="policeStation">
+                  </div>
+
+                  <div class="field">
+                    <label>District</label>
+                    <input name="district">
+                  </div>
+
+                  <div class="field">
+                    <label>State</label>
+                    <input name="state" value="West Bengal">
+                  </div>
+
+                  <div class="field">
+                    <label>PIN Code</label>
+                    <input name="pinCode" maxlength="6">
+                  </div>
+                <div class="field"><label>Phone</label><input name="phone" required></div>
+                <div class="field"><label>WhatsApp</label><input name="whatsapp"></div>
+                <div class="field"><label>Email</label><input name="email" type="email"></div>
+                <div class="form-section">Identification</div>
+                <div class="field"><label>Aadhaar</label><input name="aadhaar"></div>
+                <div class="form-section">Bank Details</div>
+
+<div class="field">
+  <label>Bank Name</label>
+  <select name="bankName">
+    <option value="">Select Bank</option>
+    <option>State Bank of India</option>
+    <option>Punjab National Bank</option>
+    <option>Bank of Baroda</option>
+    <option>Canara Bank</option>
+    <option>Union Bank of India</option>
+    <option>HDFC Bank</option>
+    <option>ICICI Bank</option>
+    <option>Axis Bank</option>
+    <option>Bandhan Bank</option>
+  </select>
+</div>
+
+<div class="field">
+  <label>IFSC Code</label>
+  <input name="ifscCode">
+</div>
+
+<div class="field">
+  <label>Account Number</label>
+  <input name="accountNumber">
+</div>
+
+<div class="field">
+  <label>Account Holder Name</label>
+  <input name="accountHolderName">
+</div>
+                <div class="field"><label>UPI ID</label><input name="upiId"></div>
+                <div class="field"><label>Working Area</label><input name="area"></div>
+                <div class="form-section">Reset Password</div>
+                <div class="field"><label>Current Password</label><input name="currentPassword" type="password" autocomplete="current-password"></div>
+                <div class="field"><label>New Password</label><input name="newPassword" type="password" autocomplete="new-password"></div>
+                <div class="profile-upload-grid">
+                  <div class="upload-field"><label>Update Photo</label><input type="file" id="myAccountPhotoFile" accept="image/*"></div>
+                </div>
+                <button class="btn btn-green" type="submit">Save My Profile</button>
+              </form>
+            </div>
+            <div id="agentPayoutTools" class="panel hidden" style="margin-bottom:16px">
+              <div class="section-head" style="margin-bottom:12px">
+                <div><h2 style="font-size:1.2rem">Agent Payout</h2><p id="agentPayoutSub">Record commission payout to agent.</p></div>
+              </div>
+              <form id="agentPayoutForm" class="form-grid" style="grid-template-columns:repeat(4,minmax(0,1fr))">
+                <input type="hidden" name="agentId" id="payoutAgentId">
+                <div class="field"><label>Amount</label><input name="amount" type="number" min="1" required></div>
+                <div class="field"><label>Date</label><input name="payoutDate" type="date" required></div>
+                <div class="field"><label>Mode</label><select name="mode"><option>Cash</option><option>UPI</option><option>Bank Transfer</option><option>Cheque</option></select></div>
+                <div class="field"><label>For</label><select name="purpose"><option>Registration</option><option>Marriage</option></select></div>
+                <div class="field full"><label>Note</label><input name="note" placeholder="Optional note"></div>
+                <button class="btn btn-green" type="submit">Save Payout</button>
+              </form>
+            </div>
+                        <div id="commonExpenseTools" class="panel hidden" style="margin-bottom:16px">
+              <div class="section-head" style="margin-bottom:12px">
+                <div><h2 style="font-size:1.2rem">Expense Book</h2><p>Monthly fixed খরচ, daily খরচ, ধার দেওয়া ও ফেরত পাওয়া এক জায়গায় record করুন।</p></div>
+              </div>
+              <form id="commonExpenseForm" class="form-grid" style="grid-template-columns:repeat(4,minmax(0,1fr))">
+                <div class="field"><label>Type</label><select name="entryType"><option value="daily">Daily Expense</option><option value="fixed">Monthly Fixed</option><option value="loanGiven">ধার দিলাম</option><option value="loanReceived">ধার ফেরত পেলাম</option></select></div>
+                <div class="field"><label>Date</label><input name="entryDate" type="date" required></div>
+                <div class="field"><label>Month</label><input name="expenseMonth" type="month" required></div>
+                <div class="field"><label>Category</label><select name="category"><option>Room Rent</option><option>Electricity</option><option>Mobile / Internet</option><option>Office Maintenance</option><option>Client Visit</option><option>Agent Payment</option><option>Agent Payout</option><option>Printing / Xerox</option><option>Photo / Document</option><option>Advertisement</option><option>Food / Tea</option><option>Travel</option><option>Office Items</option><option>Software / Website</option><option>Loan Given</option><option>Loan Received</option><option>Other</option></select></div>
+                <div class="field full"><label>Description</label><input name="description" placeholder="যেমন room rent, client visit, print, market, ধার"></div>
+                <div class="field"><label>Amount</label><input name="amount" type="number" min="1" step="1" required></div>
+                <div class="field"><label>Mode</label><select name="mode"><option>Cash</option><option>UPI</option><option>Bank Transfer</option><option>Card</option><option>Cheque</option></select></div>
+                <div class="field"><label>Paid To / Person</label><input name="paidTo" placeholder="Landlord / Shop / Person"></div>
+                <div class="field"><label>Loan Status</label><select name="loanStatus"><option value="">Not loan</option><option>pending</option><option>partial</option><option>received</option></select></div>
+                <div class="field"><label>Return Date</label><input name="returnDate" type="date"></div>
+                <div class="field full"><label>Note</label><input name="note" placeholder="Optional note"></div>
+                <button class="btn btn-green" type="submit">Save Entry</button>
+              </form>
+            </div>            <div id="storyTools" class="panel hidden" style="margin-bottom:16px">
+              <div class="section-head" style="margin-bottom:12px">
+                <div><h2 style="font-size:1.2rem">Create / Manage Success Story</h2><p>Admin can publish client-approved success stories on the homepage.</p></div>
+              </div>
+              <form id="storyForm" class="form-grid">
+                <input type="hidden" name="id">
+                <div class="field"><label>Couple Name</label><input name="coupleName" placeholder="Riya & Arjun" required></div>
+                <div class="field"><label>Location</label><input name="location" placeholder="Cooch Behar"></div>
+                <div class="field"><label>Match Date</label><input name="matchDate" type="date"></div>
+                <div class="field"><label>Status</label><select name="status"><option>published</option><option>draft</option></select></div>
+                <div class="field"><label>Photo URL</label><input name="photo" placeholder="Optional image link"></div>
+                <div class="field"><label>Consent</label><select name="consent"><option>yes</option><option>no</option></select></div>
+                <div class="field full"><label>Story</label><textarea name="story" placeholder="Short privacy-safe story..." required></textarea></div>
+                <button class="btn btn-green" type="submit">Save Story</button>
+                <button class="btn btn-soft" type="button" id="clearStoryForm">Clear</button>
+              </form>
+            </div>
+            <div id="selfDeclarationTools" class="panel hidden" style="margin-bottom:16px">
+              <div class="section-head" style="margin-bottom:12px">
+                <div><h2 style="font-size:1.2rem">Self Declaration Print</h2><p>Previous marriage declaration form fill করে A4 print / PDF করুন।</p></div>
+              </div>
+              <form id="selfDeclarationForm" class="form-grid">
+                <div class="form-section">Declarant Details</div>
+                <div class="field"><label>নাম</label><input name="clientName" required></div>
+                <div class="field"><label>Profile / Registration ID</label><input name="profileId"></div>
+                <div class="field"><label>পিতা/মাতা/অভিভাবকের নাম</label><input name="guardianName"></div>
+                <div class="field"><label>জন্মতারিখ</label><input name="dob" type="date"></div>
+                <div class="field"><label>মোবাইল নম্বর</label><input name="phone" inputmode="numeric" maxlength="10"></div>
+                <div class="field"><label>পরিচয়পত্রের ধরন ও নম্বর</label><input name="idProof"></div>
+                <div class="field full"><label>বর্তমান ঠিকানা</label><textarea name="address"></textarea></div>
+
+                <div class="form-section">Previous Marriage Details</div>
+                <div class="field"><label>পূর্ববর্তী স্বামী/স্ত্রীর নাম</label><input name="previousSpouseName"></div>
+                <div class="field"><label>আনুমানিক বিবাহের সাল</label><input name="marriageYear"></div>
+                <div class="field"><label>বিবাহের স্থান</label><input name="marriagePlace"></div>
+                <div class="field"><label>একসঙ্গে বসবাস</label><select name="livingTogether"><option value="">Select</option><option>হ্যাঁ</option><option>না</option></select></div>
+                <div class="field"><label>সন্তান আছে</label><select name="hasChildren"><option value="">Select</option><option>হ্যাঁ</option><option>না</option></select></div>
+                <div class="field"><label>ছেলে কতজন</label><input name="sonsCount" type="number" min="0"></div>
+                <div class="field"><label>মেয়ে কতজন</label><input name="daughtersCount" type="number" min="0"></div>
+                <div class="field"><label>সন্তানদের বয়স</label><input name="childrenAges"></div>
+                <div class="field full"><label>পূর্ববর্তী স্বামী/স্ত্রীর ঠিকানা</label><textarea name="previousSpouseAddress"></textarea></div>
+
+                <div class="form-section">Office Details</div>
+                <div class="field"><label>Document Received</label><input name="documentReceived"></div>
+                <div class="field"><label>Previous Marriage Declared</label><select name="previousMarriageDeclared"><option>Yes</option><option>No</option></select></div>
+                <div class="field"><label>Divorce Proof</label><select name="divorceProof"><option value="">Select</option><option>Submitted</option><option>Not Submitted</option><option>Pending</option></select></div>
+                <div class="field"><label>Authorized Person</label><input name="authorizedPerson"></div>
+                <div class="field"><label>তারিখ</label><input name="declarationDate" type="date"></div>
+<div class="field full"><label>Office Remark</label><textarea name="officeRemark"></textarea></div>
+                <div class="form-actions">
+                  <button class="btn btn-primary" type="submit">Print / Save PDF</button>
+                  <button class="btn btn-soft" type="button" id="clearSelfDeclarationForm">Clear</button>
+                </div>
+              </form>
+            </div>
+            <div id="franchisePanel" class="hidden"></div>
+            <div id="crossBranchPanel" class="hidden"></div>
+            <div id="dashboardTablePanel">
+            <div class="dashboard-filter hidden" id="dashboardFilter">
+              <small id="dashboardSearchCount">0 client</small>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead id="tableHead"></thead>
+                <tbody id="tableBody"></tbody>
+              </table>
+            </div>
+            </div>
+            </div>
+          </div>
+      </div>
+    </section>
+  </main>
+
+  <section id="app-download" class="app-download-band public-view">
+    <div class="container">
+      <div class="app-download-box">
+        <div class="app-download-copy">
+          <h2>বিবাহ বন্ধন অ্যাপ ডাউনলোড করুন</h2>
+          <p>Android মোবাইলে অ্যাপটি ইনস্টল করতে QR কোড স্ক্যান করুন অথবা নিচের Download APK বাটনে চাপুন।</p>
+          <a class="btn btn-primary" href="app.apk" download>
+            <i class="fas fa-download"></i>
+            Download APK
+          </a>
+        </div>
+        <a class="app-download-qr" href="app.apk" download aria-label="Download Bibah Bandhan Android app">
+          <img src="https://bibah-bandhan.com/app%20qr.png" alt="বিবাহ বন্ধন অ্যাপ ডাউনলোড QR কোড">
+          <span>Scan to Download</span>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <footer class="footer public-view">
+  <div class="container">
+    <div class="footer-grid">
+      <!-- Column 1: Brand & Social Links -->
+      <div class="social-box">
+        <strong>বিবাহ বন্ধন</strong>
+        <p class="note">আমাদের Social Media-তে যুক্ত থাকুন</p>
+        <div class="social-links">
+          <a href="https://facebook.com/bibahbandhan" target="_blank" aria-label="Facebook">
+            <i class="fab fa-facebook-f"></i>
+          </a>
+          <a href="https://instagram.com/bibahbandhan" target="_blank" aria-label="Instagram">
+            <i class="fab fa-instagram"></i>
+          </a>
+          <a href="https://youtube.com/@bibahbandhan" target="_blank" aria-label="YouTube">
+            <i class="fab fa-youtube"></i>
+          </a>
+          <a href="https://wa.me/919475272791" target="_blank" aria-label="WhatsApp">
+            <i class="fab fa-whatsapp"></i>
+          </a>
+          <a href="https://t.me/bibahbandhan" target="_blank" aria-label="Telegram">
+            <i class="fab fa-telegram-plane"></i>
+          </a>
+        </div>
+      </div>
+
+      <!-- Column 2: Quick Pages -->
+      <div>
+        <strong>Pages</strong>
+        <a href="#home">Home</a>
+        <a href="#browse">Profiles</a>
+        <a href="#about">About</a>
+        <a href="#contact">Contact</a>
+      </div>
+
+      <!-- Column 3: Access & Portals -->
+      <div>
+        <strong>Access</strong>
+        <a href="#" data-open-login="login">একটি Login</a>
+        <a href="#" data-open-agent-register>Become Agent · Contact Branch Manager</a>
+        <a href="#process">How It Works</a>
+      </div>
+
+      <!-- Column 4: Support Section -->
+      <div>
+        <strong>Support</strong>
+        <a href="support.html#faq">FAQ</a>
+        <a href="support.html">Verify Profile</a>
+        <a href="support.html">Submit Complaint</a>
+        <a href="support.html">Feedback</a>
+      </div>
+
+      <!-- Column 5: Legal Information -->
+      <div>
+        <strong>Legal</strong>
+        <a href="legal.html#terms">Terms & Conditions</a>
+        <a href="legal.html#service-fee">Service Fee Notice</a>
+        <a href="legal.html#privacy">Privacy Policy</a>
+        <a href="legal.html#refund">Refund Policy</a>
+        <a href="legal.html#disclaimer">Disclaimer</a>
+        <a href="legal.html#safety">Safety Tips</a>
+      </div>
+    </div>
+
+    <!-- Central brand + selectable branch contact directory -->
+    <section class="bb-footer-network" aria-label="Branch contact directory">
+      <div class="bb-footer-network-head">
+        <div>
+          <span class="bb-footer-kicker">ONE BRAND · MULTIPLE LOCATIONS</span>
+          <strong>Bibah Bandhan Branch Network</strong>
+          <p>আপনার পছন্দের শাখাটি নির্বাচন করে ঠিকানা ও যোগাযোগের তথ্য দেখুন।</p>
+        </div>
+        <label class="bb-footer-select-wrap">
+          <span>Select Branch</span>
+          <select id="footerBranchSelect" aria-label="Select a Bibah Bandhan branch">
+            <option value="">Branch list loading…</option>
+          </select>
+        </label>
+      </div>
+      <div id="footerBranchDetails" class="bb-footer-branch-details" aria-live="polite">
+        <div class="bb-footer-loading"><span class="bb-spinner"></span> শাখার তথ্য লোড হচ্ছে…</div>
+      </div>
+    </section>
+
+    <section class="bb-footer-network bb-footer-apply-compact" aria-label="Franchise application">
+      <div class="bb-footer-apply-copy"><span class="bb-footer-kicker">JOIN OUR NETWORK</span><strong>আপনার এলাকায় বিবাহ বন্ধনের শাখা খুলতে চান?</strong><p>শাখা / ফ্র্যাঞ্চাইজি সংক্রান্ত আবেদন জমা দিতে নিচের বাটনে ক্লিক করুন।</p></div>
+      <button class="bb-footer-apply-button" type="button" data-open-franchise><i class="fa-solid fa-building-circle-check"></i><span>Apply for Branch</span><i class="fa-solid fa-arrow-up-right-from-square"></i></button>
+    </section>
+
+    <!-- SEO Footer Note -->
+    <p class="footer-note">
+      Bibah Bandhan is a trusted Marriage Bureau in West Bengal helping brides and grooms find suitable life partners.
+    </p>
+
+    <hr class="footer-divider">
+
+    <!-- Footer Bottom Copyright Notice & Version -->
+    <div class="footer-bottom">
+      <p>© 2026 <strong>বিবাহ বন্ধন</strong>. All Rights Reserved.</p>
+      <p>Bibah Bandhan is an independent Marriage Bureau.</p>
+      <p style="opacity: 0.8; font-size: 0.85rem;">Version 1.0.0</p>
+    </div>
+
+    <!-- Legal Disclaimer -->
+    <div class="footer-disclaimer">
+      <p>⚠ "বিবাহ বন্ধন" শুধুমাত্র পাত্র-পাত্রীর পরিচয় করিয়ে দেওয়ার একটি Marriage Bureau। বিবাহ, সম্পর্ক অথবা ভবিষ্যতের কোনো সিদ্ধান্তের নিশ্চয়তা প্রদান করে না। প্রত্যেক ক্লায়েন্টকে নিজ দায়িত্বে পরিচয়পত্র, পারিবারিক তথ্য এবং অন্যান্য নথি যাচাই করার পরামর্শ দেওয়া হচ্ছে। যে কোনো আর্থিক লেনদেন নিজ দায়িত্বে সম্পন্ন করতে হবে।</p>
+    </div>
+  </div>
+</footer>
+
+  <div class="float-contact public-view">
+
+  <a class="float-call" href="tel:+919475272791">
+    <i class="fas fa-phone-alt"></i>
+    <span>Call Now</span>
+  </a>
+
+  <a class="float-whatsapp"
+     href="https://wa.me/919475272791"
+     target="_blank">
+
+    <i class="fab fa-whatsapp"></i>
+    <span>WhatsApp</span>
+  </a>
+
+</div>
+
+  <nav class="mobile-bottom-nav public-view" aria-label="মোবাইল নেভিগেশন">
+    <a href="#home" aria-label="হোম">
+      <strong class="mobile-nav-icon"><i class="fas fa-house"></i></strong>
+      <span>হোম</span>
+    </a>
+    <a href="#browse" aria-label="প্রোফাইল খুঁজুন">
+      <strong class="mobile-nav-icon"><i class="fas fa-heart"></i></strong>
+      <span>প্রোফাইল</span>
+    </a>
+    <button type="button" data-open-profile aria-label="নতুন প্রোফাইল তৈরি">
+      <strong class="mobile-nav-icon"><i class="fas fa-user-plus"></i></strong>
+      <span>রেজিস্ট্রেশন</span>
+    </button>
+    <button type="button" data-open-login="login" aria-label="লগইন">
+      <strong class="mobile-nav-icon"><i class="fas fa-right-to-bracket"></i></strong>
+      <span>লগইন</span>
+    </button>
+  </nav>
+
+
+  <div class="modal" id="passwordResetModal" aria-hidden="true">
+    <div class="modal-card login-card reset-card">
+      <div class="modal-head"><h3>Password Recovery</h3><button class="btn btn-icon btn-soft" type="button" data-reset-close>✕</button></div>
+      <div class="modal-body" id="passwordResetBody"></div>
+    </div>
+  </div>
+
+  <div class="modal" id="loginModal" aria-hidden="true">
+    <div class="modal-card login-card" id="loginModalCard">
+      <div class="modal-head">
+        <h3 id="loginTitle">Bibah Bandhan Login</h3>
+        <button class="btn btn-icon btn-soft" type="button" data-close-modal>❌</button>
+      </div>
+      <div class="modal-body">
+        <div class="login-auth-panel" id="loginPanel">
+          <form id="loginForm" class="form-grid" style="grid-template-columns:1fr">
+            <div class="field"><label>Phone / Email</label><input name="username" autocomplete="username" required></div>
+            <div class="field"><label>Password</label><input name="password" type="password" autocomplete="current-password" required></div>
+            <button class="btn btn-primary" type="submit">Login</button><button class="btn btn-soft" type="button" id="forgotPasswordBtn">Forgot Password?</button>
+          </form>
+          <div class="login-agent-footer hidden" id="agentLoginFooter">
+            <div class="login-divider"><span>Agent account</span></div><small>নতুন Agent account-এর জন্য আপনার Branch Manager-এর সঙ্গে যোগাযোগ করুন।</small>
+          </div>
+        </div>
+        <div class="login-auth-panel hidden" id="agentSignupPanel">
+          <button class="login-back-link" type="button" id="backToAgentLoginBtn">← লগইনে ফিরে যান</button>
+          <h4 class="signup-subtitle">নতুন এজেন্ট রেজিস্ট্রেশন</h4>
+          <form id="agentRegisterForm" class="form-grid">
+            <div class="form-section">Personal & Contact Details</div>
+            <div class="field"><label>Name</label><input name="name" required></div>
+            <div class="field"><label>Gender</label><select name="gender"><option value="">Select</option><option>Male</option><option>Female</option><option>Other</option></select></div>
+            <div class="field"><label>Date of Birth</label><input name="dob" type="date"></div>
+            <div class="form-section">Address Details</div>
+            <div class="field"><label>House No</label><input name="houseNo"></div>
+            <div class="field"><label>Village / Town</label><input name="villageTown"></div>
+            <div class="field"><label>Post Office</label><input name="postOffice"></div>
+            <div class="field"><label>Police Station</label><input name="policeStation"></div>
+            <div class="field"><label>District</label><input name="district"></div>
+            <div class="field"><label>State</label><input name="state" value="West Bengal"></div>
+            <div class="field"><label>PIN Code</label><input name="pinCode" maxlength="6"></div>
+            <div class="field"><label>Phone Number</label><input name="phone" required inputmode="numeric" pattern="[6-9][0-9]{9}" maxlength="10"></div>
+            <div class="field"><label>WhatsApp Number</label><input name="whatsapp" inputmode="numeric" maxlength="10"></div>
+            <div class="field"><label>Email ID</label><input name="email" type="email"></div>
+            <div class="form-section">Identification & Financial Details</div>
+            <div class="field"><label>Aadhaar Number</label><input name="aadhaar" inputmode="numeric" maxlength="12"></div>
+            <div class="form-section">Bank Details</div>
+            <div class="field">
+              <label>Bank Name</label>
+              <select name="bankName">
+                <option value="">Select Bank</option>
+                <option>State Bank of India</option>
+                <option>Punjab National Bank</option>
+                <option>Bank of Baroda</option>
+                <option>Canara Bank</option>
+                <option>Union Bank of India</option>
+                <option>HDFC Bank</option>
+                <option>ICICI Bank</option>
+                <option>Axis Bank</option>
+                <option>Bandhan Bank</option>
+              </select>
+            </div>
+            <div class="field"><label>IFSC Code</label><input name="ifscCode"></div>
+            <div class="field"><label>Account Number</label><input name="accountNumber"></div>
+            <div class="field"><label>Account Holder Name</label><input name="accountHolderName"></div>
+            <div class="field"><label>UPI ID (If Any)</label><input name="upiId"></div>
+            <div class="form-section">Work & Uploads</div>
+            <div class="field"><label>Working Area</label><input name="area" required></div>
+            <div class="profile-upload-grid">
+              <div class="upload-field"><label>Photo Upload</label><input type="file" id="regAgentPhotoFile" accept="image/*"></div>
+              <div class="upload-field"><label>Aadhaar Upload</label><input type="file" id="regAgentAadhaarFile" accept="image/*,.pdf"></div>
+              <div class="upload-field"><label>Bank Document Upload</label><input type="file" id="regAgentBankFile" accept="image/*,.pdf"></div>
+            </div>
+            <div class="form-section">Password Creation</div>
+            <div class="field"><label>Create Password</label><input name="password" type="password" required minlength="4"></div>
+            <div class="field"><label>Confirm Password</label><input name="passwordConfirm" type="password" required minlength="4"></div>
+            <button class="btn btn-primary full" type="submit">Submit Registration</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="paymentModal" aria-hidden="true">
+    <div class="modal-card" style="width:min(640px, 96vw)">
+      <div class="modal-head">
+        <h3>Client Payment</h3>
+        <button class="btn btn-icon btn-soft" type="button" data-close-modal>×</button>
+      </div>
+      <div class="modal-body">
+        <form id="paymentForm" class="form-grid" style="grid-template-columns:repeat(2,minmax(0,1fr))">
+          <input type="hidden" name="profileId">
+          <input type="hidden" name="clientName">
+          <input type="hidden" name="agentId">
+
+          <div class="panel full" style="box-shadow:none;padding:12px;background:#fff8f4">
+            <strong id="paymentClientName">Client</strong>
+            <p class="note" id="paymentProfileId" style="margin:4px 0 0"></p>
+          </div>
+
+          <div class="field">
+            <label>Transaction</label>
+            <select name="transactionType" required>
+              <option value="credit">Receive / টাকা জমা</option>
+              <option value="debit">Debit / টাকা কাটা</option>
+            </select>
+          </div>
+
+
+          <div class="field">
+            <label>Amount</label>
+            <input type="number" name="amount" min="1" step="1" required>
+          </div>
+          <div class="field">
+            <label>Payment Date</label>
+            <input type="date" name="paymentDate" required>
+          </div>
+          <div class="field">
+            <label>Mode</label>
+            <select name="mode">
+              <option>Cash</option>
+              <option>UPI</option>
+              <option>Bank Transfer</option>
+              <option>Cheque</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Purpose</label>
+            <select name="purpose"><option>রেজিস্ট্রেশন চার্জ</option><option>সম্বন্ধ দেখাশোনা</option><option>Refund</option><option>বিবাহ সম্পন্ন</option><option>Service Charge</option><option>Other</option></select>
+          </div>
+          <div class="form-actions">
+            <button class="btn btn-primary" type="submit">Save Payment</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+
+  <div class="modal" id="profileModal" aria-hidden="true">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="profileModalTitle">প্রোফাইল তৈরি</h3>
+        <button class="btn btn-icon btn-soft" type="button" data-close-modal>×</button>
+      </div>
+      <div class="modal-body">
+        <form id="profileForm" class="form-grid">
+          <input type="hidden" name="id">
+          <input type="hidden" name="agentId">
+          <div class="form-section">পরিচয়</div>
+          <div class="field"><label>নাম</label><input name="fullName" required></div>
+          <div class="field"><label>প্রোফাইল কার জন্য</label><select name="profileFor"><option>নিজের জন্য</option><option>ছেলে</option><option>মেয়ে</option><option>ভাই</option><option>বোন</option><option>আত্মীয়</option></select></div>
+          <div class="field"><label>লিঙ্গ</label><select name="gender" required><option>মেয়ে</option><option>ছেলে</option><option>অন্যান্য</option></select></div>
+          <div class="field"><label>বাবার নাম</label><input name="fatherName"></div>
+          <div class="field"><label>মায়ের নাম</label><input name="motherName"></div>
+          <div class="form-section">বিবরণ</div>
+          <div class="field"><label>জন্ম তারিখ</label><input name="dob" type="date"></div>
+          <div class="field"><label>ওজন</label><input name="weight" placeholder="৫৫ কেজি"></div>
+          <div class="field"><label>উচ্চতা</label><div class="height-select-row"><select id="heightFeet" aria-label="ফুট"><option value="">ফুট</option><option value="3">3 ফুট</option><option value="4">4 ফুট</option><option value="5">5 ফুট</option><option value="6">6 ফুট</option><option value="7">7 ফুট</option></select><select id="heightInches" aria-label="ইঞ্চি"><option value="">ইঞ্চি</option><option value="0">0 ইঞ্চি</option><option value="1">1 ইঞ্চি</option><option value="2">2 ইঞ্চি</option><option value="3">3 ইঞ্চি</option><option value="4">4 ইঞ্চি</option><option value="5">5 ইঞ্চি</option><option value="6">6 ইঞ্চি</option><option value="7">7 ইঞ্চি</option><option value="8">8 ইঞ্চি</option><option value="9">9 ইঞ্চি</option><option value="10">10 ইঞ্চি</option><option value="11">11 ইঞ্চি</option></select></div><input type="hidden" name="height"></div>
+          <div class="field"><label>গায়ের রং</label><select name="complexion"><option value="">নির্বাচন করুন</option><option>ফর্সা</option><option>উজ্জ্বল শ্যামলা</option><option>শ্যামলা</option><option>গাঢ় শ্যামলা</option></select></div>
+          <div class="field"><label>বৈবাহিক অবস্থা</label><select name="maritalStatus"><option>অবিবাহিত</option><option>বিবাহবিচ্ছিন্ন</option><option>বিধবা/বিপত্নীক</option></select></div>
+          <div class="field"><label>এটি প্রথম বিবাহ?</label><select name="firstMarriage"><option value="">নির্বাচন করুন</option><option>হ্যাঁ</option><option>না</option></select></div>
+          <div class="field"><label>ধর্ম</label><select name="religion"><option>হিন্দু</option><option>মুসলিম</option><option>খ্রিস্টান</option><option>শিখ</option><option>জৈন</option><option>বৌদ্ধ</option><option>অন্যান্য</option></select></div>
+          <div class="field"><label>সম্প্রদায় / সাব-কাস্ট</label><input name="community"></div>
+          <div class="field"><label>মাতৃভাষা</label><select name="motherTongue"><option>বাংলা</option><option>হিন্দি</option><option>ইংরেজি</option><option>উর্দু</option><option>ওড়িয়া</option><option>অসমীয়া</option><option>নেপালি</option><option>অন্যান্য</option></select></div>
+          <div class="field"><label>জাতি</label><select name="caste"><option value="">নির্বাচন করুন</option><option>তফসিলি জাতি</option><option>তফসিলি উপজাতি</option><option>ওবিসি</option><option>জেনারেল</option><option>অন্যান্য</option></select></div>
+          <div class="field"><label>গোত্র</label><input name="gotra" list="gotraSuggestions" placeholder="গোত্র নির্বাচন করুন বা লিখুন"><datalist id="gotraSuggestions"><option value="জানা নেই"></option><option value="কাশ্যপ"></option><option value="ভরদ্বাজ"></option><option value="শাণ্ডিল্য"></option><option value="গৌতম"></option><option value="বশিষ্ঠ"></option><option value="বিশ্বামিত্র"></option><option value="অত্রি"></option><option value="জামদগ্ন্য"></option><option value="পরাশর"></option><option value="কৌশিক"></option><option value="অঙ্গিরা"></option><option value="ভৃগু"></option><option value="গর্গ"></option><option value="কণ্ব"></option><option value="উপমন্যু"></option><option value="মৌদ্গল্য"></option><option value="কাত্যায়ন"></option><option value="সাবর্ণ"></option><option value="হারিত"></option><option value="মৈত্রেয়"></option></datalist></div>
+          <div class="field"><label>লগ্ন / রাশি</label><select name="rashi"><option value="">নির্বাচন করুন</option><option>মেষ</option><option>বৃষ</option><option>মিথুন</option><option>কর্কট</option><option>সিংহ</option><option>কন্যা</option><option>তুলা</option><option>বৃশ্চিক</option><option>ধনু</option><option>মকর</option><option>কুম্ভ</option><option>মীন</option><option>জানা নেই</option></select></div>
+          <div class="form-section">পেশা ও পরিবার</div>
+          <div class="field"><label>শিক্ষাগত যোগ্যতা</label><select name="education"><option value="">নির্বাচন করুন</option><option>মাধ্যমিকের নিচে</option><option>মাধ্যমিক</option><option>উচ্চ মাধ্যমিক</option><option>ডিপ্লোমা</option><option>স্নাতক</option><option>স্নাতকোত্তর</option><option>বি.টেক</option><option>এম.টেক</option><option>এমবিএ</option><option>এমবিবিএস</option><option>পিএইচডি</option><option>অন্যান্য</option></select></div>
+          <div class="field"><label>নিজের পেশা</label><select name="occupation"><option value="">নির্বাচন করুন</option><option>ছাত্র/ছাত্রী</option><option>বেসরকারি চাকরি</option><option>সরকারি চাকরি</option><option>শিক্ষকতা</option><option>ডাক্তার</option><option>ইঞ্জিনিয়ার</option><option>সফটওয়্যার / আইটি</option><option>ব্যবসা</option><option>কৃষিকাজ</option><option>গৃহিণী</option><option>স্বনির্ভর</option><option>অন্যান্য</option></select></div>
+          <div class="field"><label>বাবার পেশা</label><select name="fatherProfession"><option value="">নির্বাচন করুন</option><option>বেসরকারি চাকরি</option><option>সরকারি চাকরি</option><option>শিক্ষকতা</option><option>ডাক্তার</option><option>ইঞ্জিনিয়ার</option><option>ব্যবসা</option><option>কৃষিকাজ</option><option>অবসরপ্রাপ্ত</option><option>কর্মরত নন</option><option>অন্যান্য</option><option>মৃত</option></select></div>
+          <div class="field"><label>মায়ের পেশা</label><select name="motherProfession"><option value="">নির্বাচন করুন</option><option>গৃহিণী</option><option>বেসরকারি চাকরি</option><option>সরকারি চাকরি</option><option>শিক্ষকতা</option><option>ডাক্তার</option><option>ব্যবসা</option><option>অবসরপ্রাপ্ত</option><option>কর্মরত নন</option><option>অন্যান্য</option><option>মৃত</option></select></div>
+          <div class="field"><label>মাসিক আয়</label><select name="income"><option value="">নির্বাচন করুন</option><option>আয় নেই</option><option>৫-১০ হাজার</option><option>১০-২০ হাজার</option><option>২০-৩০ হাজার</option><option>৩০-৫০ হাজার</option><option>৫০-৮০ হাজার</option><option>৮০ হাজার - ১ লক্ষ</option><option>১ লক্ষের বেশি</option><option>বলতে অনিচ্ছুক</option></select></div>
+          <div class="field"><label>বাড়ির ধরন</label><select name="homeType"><option value="">নির্বাচন করুন</option><option>কাঁচা</option><option>পাকা</option><option>টিনের</option><option>ভাড়া</option><option>নিজস্ব বাড়ি</option></select></div>
+          <div class="field"><label>কত নম্বর সন্তান</label><input name="childOrder" type="number" min="1" placeholder="১"></div>
+          <div class="field"><label>ভাই সংখ্যা</label><input name="brothersCount" type="number" min="0"></div>
+          <div class="field"><label>বোন সংখ্যা</label><input name="sistersCount" type="number" min="0"></div>
+          <div class="field full"><label>জীবনের ইচ্ছা</label><input name="lifeWish"></div>
+          <div class="form-section">ঠিকানা ও যোগাযোগ</div>
+          <div class="field"><label>বাড়ি নং / গলি / রাস্তা</label><input name="addressLine"></div>
+          <div class="field"><label>গ্রাম / শহর</label><input name="villageTown"></div>
+          <div class="field"><label>পোস্ট অফিস</label><input name="postOffice"></div>
+          <div class="field"><label>থানা</label><input name="policestation"></div>
+          <div class="field"><label>জেলা</label><select name="district"><option value="">নির্বাচন করুন</option><option>আলিপুরদুয়ার</option><option>বাঁকুড়া</option><option>বীরভূম</option><option>কোচবিহার</option><option>দক্ষিণ দিনাজপুর</option><option>দার্জিলিং</option><option>হুগলি</option><option>হাওড়া</option><option>জলপাইগুড়ি</option><option>ঝাড়গ্রাম</option><option>কালিম্পং</option><option>কলকাতা</option><option>মালদা</option><option>মুর্শিদাবাদ</option><option>নদিয়া</option><option>উত্তর ২৪ পরগনা</option><option>পশ্চিম বর্ধমান</option><option>পশ্চিম মেদিনীপুর</option><option>পূর্ব বর্ধমান</option><option>পূর্ব মেদিনীপুর</option><option>পুরুলিয়া</option><option>দক্ষিণ ২৪ পরগনা</option><option>উত্তর দিনাজপুর</option></select></div>
+          <div class="field"><label>রাজ্য</label><select name="state"><option>পশ্চিমবঙ্গ</option></select></div>
+          <div class="field"><label>পিন কোড</label><input name="pin" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" title="৬ সংখ্যার পিন কোড দিন"></div>
+          <div class="field"><label>ইমেল</label><input name="email" type="email" placeholder="name@example.com"></div>
+          <div class="field"><label>মোবাইল নম্বর *</label><input name="phone" required inputmode="numeric" pattern="[6-9][0-9]{9}" maxlength="10" title="সঠিক ১০ সংখ্যার মোবাইল নম্বর দিন" placeholder="১০ সংখ্যার মোবাইল নম্বর"></div>
+          <div class="field"><label>খাদ্যাভ্যাস</label><select name="diet"><option>আমিষ</option><option>নিরামিষ</option><option>ডিম খান</option></select></div>
+          <div class="form-section">যেমন জীবন সঙ্গী চাই</div>
+          <div class="field"><label>পছন্দের গায়ের রং</label><select name="prefComplexion"><option value="">যেকোনো</option><option>ফর্সা</option><option>সাধারণ</option></select></div>
+          <div class="field"><label>পছন্দের শিক্ষা</label><select name="prefEducationLevel"><option value="">যেকোনো</option><option>সাধারণ</option><option>মাধ্যমিক</option><option>স্নাতক</option><option>স্নাতকোত্তর</option></select></div>
+          <div class="field"><label>পছন্দের বয়স</label><select name="prefAgeRange"><option value="">যেকোনো</option><option>১৮-২৫</option><option>২৫-৩০</option><option>৩০-৩৫</option><option>৩৫+</option></select></div>
+          <div class="field"><label>পছন্দের উচ্চতা</label><select name="prefHeight"><option value="">যেকোনো</option><option>লম্বা</option><option>মাঝারি</option><option>খাটো</option></select></div>
+          <div class="field"><label>পছন্দের পেশা</label><select name="prefLivelihood"><option value="">যেকোনো</option><option>চাকরি</option><option>ব্যবসা</option><option>কৃষিকাজ</option><option>অন্যান্য</option></select></div>
+          <div class="field"><label>পছন্দের আয়</label><select name="prefIncomeType"><option value="">যেকোনো</option><option>নিয়মিত</option><option>অনিয়মিত</option></select></div>
+          <div class="field full"><label>নিজের সম্পর্কে</label><textarea name="about"></textarea></div>
+                    <div class="profile-upload-grid">
+            <div class="upload-field">
+              <label for="photoFile">ছবি আপলোড</label>
+              <input id="photoFile" type="file" accept="image/*">
+              <small class="form-note">Profile photo image file.</small>
+            </div>
+            <div class="upload-field">
+              <label for="documentType">ডকুমেন্ট টাইপ</label>
+              <select name="documentType" id="documentType">
+                <option value="">Select document type</option>
+                <option value="Aadhaar">Aadhaar</option>
+                <option value="Voter">Voter</option>
+                <option value="Other">Other</option>
+              </select>
+              <small class="form-note">Aadhaar, Voter, or other ID proof.</small>
+            </div>
+            <div class="upload-field">
+              <label for="docFile">ভেরিফিকেশন ডকুমেন্ট</label>
+              <input id="docFile" type="file" accept="image/*,.pdf">
+              <small class="form-note">Do not upload password-protected document files.</small>
+            </div>
+          </div>
+          <div class="photo-crop-panel hidden" id="photoCropPanel">
+            <div class="crop-stage" id="cropStage" aria-label="Profile photo crop area">
+              <img id="cropImage" alt="Selected profile photo preview">
+            </div>
+            <div class="crop-controls">
+              <div class="field">
+                <label for="cropZoom">Photo zoom</label>
+                <input id="cropZoom" type="range" min="1" max="3" step="0.01" value="1">
+              </div>
+              <div class="crop-zoom-buttons"><button class="btn btn-soft" type="button" id="zoomOutBtn" aria-label="Zoom out">−</button><button class="btn btn-soft" type="button" id="zoomInBtn" aria-label="Zoom in">+</button><button class="btn btn-soft" type="button" id="resetCropBtn">স্বাভাবিক করুন</button></div>
+              <small class="form-note">ছবিটি টেনে মুখের অবস্থান ঠিক করুন। মাউসের স্ক্রল বা মোবাইলে দুই আঙুল দিয়ে জুম করুন। সেভ করার সময় ছবি নিজে থেকেই সেট হয়ে আপলোড হবে।</small>
+            </div>
+          </div>          <div class="consent-panel">
+              <label>
+                <input id="agreeTerms" type="checkbox" required>
+                <span>
+                  আমি এতদ্বারা ঘোষণা করছি যে, <strong>'বিবাহ বন্ধন ম্যারেজ ব্যুরো'</strong>-কে আমার দ্বারা প্রদত্ত সমস্ত তথ্য সম্পূর্ণ সত্য ও নির্ভুল। যদি ভবিষ্যতে কোনো তথ্য ভুল বা মিথ্যা প্রমাণিত হয়, তবে তার জন্য আমি নিজেই দায়ী থাকব এবং কর্তৃপক্ষ আমার বিরুদ্ধে যেকোনো প্রকার আইনানুগ ব্যবস্থা গ্রহণ করতে পারবে।
+                </span>
+              </label>
+          </div>
+          <div class="form-actions">
+            <button class="btn btn-primary" type="submit">প্রোফাইল সেভ করুন</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+
+  <div class="modal" id="successModal" aria-hidden="true">
+    <div class="modal-card" style="width:min(460px, 94vw)">
+      <div class="modal-body">
+        <div class="success-result">
+          <div class="success-mark">✓</div>
+          <h4 id="successTitle">Profile submitted successfully</h4>
+          <p id="successMessage">Client profile has been saved.</p>
+          <div class="success-id" id="successProfileId">ID</div>
+          <button class="btn btn-primary" type="button" data-close-modal>OK</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="modal" id="detailModal" aria-hidden="true">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="detailTitle">Profile</h3>
+        <button class="btn btn-icon btn-soft" type="button" data-close-modal>×</button>
+      </div>
+      <div class="modal-body" id="detailBody"></div>
+    </div>
+  </div>
+
+
+  <div class="modal bb-franchise-modal" id="franchiseApplicationModal" aria-hidden="true">
+    <div class="modal-card">
+      <div class="modal-head"><div><span class="bb-modal-kicker">JOIN OUR NETWORK</span><h3>Branch / Franchise Application</h3></div><button class="btn btn-icon btn-soft" type="button" data-close-modal aria-label="Close">×</button></div>
+      <div class="modal-body">
+        <p class="bb-franchise-intro">আপনার এলাকার তথ্য দিয়ে আবেদনটি জমা দিন। Head Office থেকে আপনার সঙ্গে যোগাযোগ করা হবে।</p>
+        <form id="franchiseApplicationForm" class="form-grid">
+          <div class="field"><label>আপনার নাম *</label><input name="applicantName" required maxlength="100"></div>
+          <div class="field"><label>মোবাইল নম্বর *</label><input name="phone" required inputmode="tel" maxlength="15"></div>
+          <div class="field"><label>Email</label><input name="email" type="email"></div>
+          <div class="field"><label>জেলা *</label><input name="district" required></div>
+          <div class="field"><label>শহর / এলাকা</label><input name="city"></div>
+          <div class="field"><label>প্রস্তাবিত শাখার স্থান *</label><input name="proposedLocation" required></div>
+          <div class="field"><label>অফিসের ব্যবস্থা আছে?</label><select name="officeAvailable"><option value="">নির্বাচন করুন</option><option>হ্যাঁ</option><option>না</option><option>ব্যবস্থা করা সম্ভব</option></select></div>
+          <div class="field"><label>পূর্ব অভিজ্ঞতা</label><input name="experience" placeholder="ব্যবসা / সার্ভিস / Marriage Bureau"></div>
+          <div class="field full"><label>সম্পূর্ণ ঠিকানা</label><textarea name="address" rows="2"></textarea></div>
+          <div class="field full"><label>আপনার সম্পর্কে / অতিরিক্ত তথ্য</label><textarea name="description" rows="3"></textarea></div>
+          <div class="form-actions full"><button class="btn btn-primary" type="submit"><i class="fa-solid fa-paper-plane"></i> আবেদন জমা দিন</button><span id="franchiseApplicationStatus" class="note" aria-live="polite"></span></div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="receiptModal" aria-hidden="true">
+    <div class="modal-card" style="width:min(720px, 96vw)">
+      <div class="modal-head">
+        <h3 id="receiptModalTitle">Payment Receipt</h3>
+        <button class="btn btn-icon btn-soft" type="button" data-close-modal>×</button>
+      </div>
+      <div class="modal-body">
+        <div id="receiptBody"></div>
+        <div class="receipt-actions">
+          <label class="bb-receipt-size-label" for="receiptSize">Paper Size <select id="receiptSize"><option value="4x6">4 × 6 inch Receipt</option><option value="a4">A4 Paper</option></select></label>
+          <button class="btn btn-soft" type="button" data-close-modal>Close</button>
+          <button class="btn btn-primary" type="button" id="printReceiptBtn">Print / Save PDF</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="modal message-modal" id="messageModal" aria-hidden="true">
+    <div class="modal-card message-card">
+      <div class="modal-body">
+        <div class="message-result">
+          <div class="message-mark" id="messageMark">✓</div>
+          <h4 id="messageTitle">কাজ সম্পন্ন হয়েছে</h4>
+          <p id="messageText">আপনার তথ্য সফলভাবে সেভ হয়েছে।</p>
+          <div class="message-detail" id="messageDetail"></div>
+          <button class="btn btn-primary" type="button" data-close-message>ঠিক আছে</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+
+  <div class="modal" id="meetingModal" aria-hidden="true">
+    <div class="modal-card" style="width:min(760px,96vw)">
+      <div class="modal-head">
+        <h3>Meeting Schedule</h3>
+        <button class="btn btn-icon btn-soft" type="button" data-close-modal>×</button>
+      </div>
+      <div class="modal-body">
+        <form id="meetingForm" class="form-grid" style="grid-template-columns:repeat(2,minmax(0,1fr))">
+          <input type="hidden" name="meetingId">
+          <datalist id="meetingProfileOptions"></datalist>
+          <div class="field">
+            <label>Male Profile ID</label>
+            <input name="maleProfileId" list="meetingProfileOptions" placeholder="BB-M / BND ID" required>
+          </div>
+          <div class="field">
+            <label>Female Profile ID</label>
+            <input name="femaleProfileId" list="meetingProfileOptions" placeholder="BB-F / BND ID" required>
+          </div>
+          <div class="meeting-pair-preview" id="meetingPairPreview"></div>
+          <div class="field">
+            <label>Meeting Date</label>
+            <input name="meetingDate" type="date" required>
+          </div>
+          <div class="field">
+            <label>Meeting Time</label>
+            <input name="meetingTime" type="time" required>
+          </div>
+          <div class="field">
+            <label>Meeting Place</label>
+            <input name="meetingPlace" placeholder="e.g. Bride's residence / Bibah Bandhan office" required>
+          </div>
+          <div class="field full">
+            <label>Full Meeting Address</label>
+            <textarea name="meetingAddress" rows="2" placeholder="Enter complete meeting address"></textarea>
+          </div>
+          <div class="field">
+            <label>Duration</label>
+            <select name="duration">
+              <option value="30">30 min</option>
+              <option value="45">45 min</option>
+              <option value="60">60 min</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Meeting Type</label>
+            <select name="meetingType">
+              <option>Family Meeting</option>
+              <option>Client Meeting</option>
+              <option>Follow-up Meeting</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Status</label>
+            <select name="status">
+              <option>Proposed</option>
+              <option>Scheduled</option>
+              <option>Confirmed</option>
+              <option>Completed</option>
+              <option>Follow-up</option>
+              <option>Cancelled</option>
+              <option>No Show</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Next Action Date</label>
+            <input name="nextActionDate" type="date">
+          </div>
+          <div class="field">
+            <label>Male Family Opinion</label>
+            <select name="maleFamilyOpinion">
+              <option value="">Not recorded</option>
+              <option>Interested</option>
+              <option>Not Interested</option>
+              <option>Need More Time</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Female Family Opinion</label>
+            <select name="femaleFamilyOpinion">
+              <option value="">Not recorded</option>
+              <option>Interested</option>
+              <option>Not Interested</option>
+              <option>Need More Time</option>
+            </select>
+          </div>
+          <div class="field full">
+            <label>Admin Remarks</label>
+            <textarea name="adminRemarks" rows="4" placeholder="Meeting result, follow-up note, family feedback"></textarea>
+          </div>
+          <div class="form-actions">
+            <button class="btn btn-soft" type="button" data-close-modal>Close</button>
+            <button class="btn btn-primary" type="submit">Save Meeting</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+  <div class="modal" id="profileNoteModal" aria-hidden="true">
+    <div class="modal-card message-card">
+      <div class="modal-head">
+        <h3 id="profileNoteTitle">Client Note</h3>
+        <button class="btn btn-icon btn-soft" type="button" data-close-modal>×</button>
+      </div>
+      <div class="modal-body">
+        <form id="profileNoteForm">
+          <p class="note" id="profileNoteClient"></p>
+          <p class="note" id="profileNoteHelp"></p>
+          <div class="field">
+            <label for="profileNoteText">Remark</label>
+            <textarea id="profileNoteText" rows="7" placeholder="Write client requirement or verification remark"></textarea>
+          </div>
+          <button class="btn btn-primary" type="submit">Save Note</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="marriageModal" aria-hidden="true">
+    <div class="modal-card message-card">
+      <div class="modal-head">
+        <h3>Marriage Complete</h3>
+        <button class="btn btn-icon btn-soft" type="button" data-close-modal>×</button>
+      </div>
+      <div class="modal-body">
+        <form id="marriageForm">
+          <p class="note" id="marriageClient"></p>
+          <div class="field">
+            <label>Marriage Date</label>
+            <input type="date" name="marriageDate" required>
+          </div>
+          <div class="field">
+            <label>Married With Profile ID</label>
+            <input name="marriedWithProfileId" placeholder="BND...">
+          </div>
+          <div class="field">
+            <label>Married With Name</label>
+            <input name="marriedWithName" placeholder="Client name">
+          </div>
+          <div class="field">
+            <label>Marriage Note</label>
+            <textarea name="marriageNote" rows="5" placeholder="Any note about this marriage"></textarea>
+          </div>
+          <button class="btn btn-primary" type="submit">Save Marriage</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="serviceAgreementModal" aria-hidden="true">
+    <div class="modal-card message-card">
+      <div class="modal-head">
+        <h3>Service Charge Agreement</h3>
+        <button class="btn btn-icon btn-soft" type="button" data-close-modal>×</button>
+      </div>
+      <div class="modal-body">
+        <form id="serviceAgreementForm" class="form-grid" style="grid-template-columns:repeat(2,minmax(0,1fr))">
+          <p class="note full" id="serviceAgreementClient"></p>
+          <div class="field">
+            <label>Registration Charge</label>
+            <input name="registrationFee" type="number" min="0" step="1" value="0">
+          </div>
+          <div class="field">
+            <label>Meeting Charge</label>
+            <input name="meetingFee" type="number" min="0" step="1" value="1000">
+          </div>
+          <div class="field full">
+            <label>Marriage / Service Charge</label>
+            <input name="agreementAmount" type="number" min="0" step="1" required>
+          </div>
+          <div class="field full">
+            <label>Agreement Note</label>
+            <textarea name="agreementNote" rows="4" placeholder="Service charge note"></textarea>
+          </div>
+          <div class="form-actions">
+            <button class="btn btn-soft" type="button" data-close-modal>Close</button>
+            <button class="btn btn-primary" type="submit">Save Agreement</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="agreementUploadModal" aria-hidden="true">
+    <div class="modal-card message-card">
+      <div class="modal-head">
+        <h3>Upload Agreement Scan</h3>
+        <button class="btn btn-icon btn-soft" type="button" data-close-modal>×</button>
+      </div>
+      <div class="modal-body">
+        <form id="agreementUploadForm">
+          <p class="note" id="agreementUploadClient"></p>
+          <div class="field">
+            <label>Agreement Scan File</label>
+            <input name="agreementScanFile" type="file" accept="image/*,.pdf" required>
+          </div>
+          <div class="form-actions">
+            <button class="btn btn-soft" type="button" data-close-modal>Close</button>
+            <button class="btn btn-primary" type="submit">Upload Scan</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="otherDocumentUploadModal" aria-hidden="true">
+    <div class="modal-card message-card">
+      <div class="modal-head">
+        <h3>Upload Other Document</h3>
+        <button class="btn btn-icon btn-soft" type="button" data-close-modal>×</button>
+      </div>
+      <div class="modal-body">
+        <form id="otherDocumentUploadForm">
+          <p class="note" id="otherDocumentUploadClient"></p>
+          <div class="field">
+            <label>Document Name</label>
+            <input name="otherDocumentName" placeholder="Self declaration, ID proof, divorce paper...">
+          </div>
+          <div class="field">
+            <label>Other Document File</label>
+            <input name="otherDocumentFile" type="file" accept="image/*,.pdf" required>
+          </div>
+          <div class="form-actions">
+            <button class="btn btn-soft" type="button" data-close-modal>Close</button>
+            <button class="btn btn-primary" type="submit">Upload Document</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="agentDetailModal" aria-hidden="true">
+    <div class="modal-card" style="width:min(820px,96vw)">
+      <div class="modal-head">
+        <h3 id="agentDetailTitle">Agent Profile</h3>
+        <button class="btn btn-icon btn-soft" type="button" data-close-modal>×</button>
+      </div>
+      <div class="modal-body">
+        <div id="agentDetailBody"></div>
+        <div class="row-actions" id="agentDetailActions" style="margin-top:14px"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="agentAgreementUploadModal" aria-hidden="true">
+    <div class="modal-card message-card">
+      <div class="modal-head">
+        <h3>Upload Agent Agreement Scan</h3>
+        <button class="btn btn-icon btn-soft" type="button" data-close-modal>×</button>
+      </div>
+      <div class="modal-body">
+        <form id="agentAgreementUploadForm">
+          <p class="note" id="agentAgreementUploadAgent"></p>
+          <div class="field">
+            <label>Signed Agent Agreement Scan</label>
+            <input name="agentAgreementScanFile" type="file" accept="image/*,.pdf" required>
+          </div>
+          <div class="form-actions">
+            <button class="btn btn-soft" type="button" data-close-modal>Close</button>
+            <button class="btn btn-primary" type="submit">Upload Scan</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="agentIdCardModal" aria-hidden="true">
+    <div class="modal-card" style="width:min(420px,96vw)">
+      <div class="modal-head">
+        <h3>Agent ID Card</h3>
+        <button class="btn btn-icon btn-soft" type="button" data-close-modal>×</button>
+      </div>
+      <div class="modal-body">
+        <div id="agentIdCardBody"></div>
+        <div class="receipt-actions">
+          <button class="btn btn-soft" type="button" data-close-modal>Close</button>
+          <button class="btn btn-primary" type="button" id="printAgentIdBtn">Print ID Card</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="index.js?v=20261222-v10-audit-fixes"></script>
+
 </body>
 </html>
 
