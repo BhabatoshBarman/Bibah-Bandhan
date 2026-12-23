@@ -1,4 +1,4 @@
-const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyvwJUn18tgQKD7ut0DDY7F6Kx1rLej9J-GGH0D7ZshL0Pc48khJJEOHsTInVx_gKpJ/exec"; // Deploy the new Code.gs, then paste its /exec URL here.
+const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwgcJigVU1R6p8eXKm9zDINDmWu_5AdROjfBmpsk9iTmyXov26w2RygMlRaLyZIulg/exec"; // Deploy the new Code.gs, then paste its /exec URL here.
 
 const state = {
   profiles: [],
@@ -6,6 +6,12 @@ const state = {
   payments: [],
   agentPayouts: [],
   commonExpenses: [],
+  meetings: [],
+  matchProposals: [],
+  matchFilterStage: "all",
+  matchFilterScope: "all",
+  matchSearch: "",
+  matchSelectedIds: new Set(),
   stories: [],
   branches: [],
   users: [],
@@ -243,6 +249,14 @@ function bindUi() {
   });
   if ($("#paymentForm")) $("#paymentForm").addEventListener("submit", submitPayment);
   if ($("#meetingForm")) $("#meetingForm").addEventListener("submit", submitMeeting);
+  if ($("#matchSendForm")) $("#matchSendForm").addEventListener("submit", submitMatchSend);
+  if ($("#matchUpdateForm")) $("#matchUpdateForm").addEventListener("submit", submitMatchUpdate);
+  if ($("#matchSendClientSelect")) $("#matchSendClientSelect").addEventListener("change", () => { state.matchSelectedIds = new Set(); renderMatchSendCandidates(); });
+  ["#matchPickSearch", "#matchPickAgeMin", "#matchPickAgeMax", "#matchPickDistrict", "#matchPickHideSent"].forEach((sel) => {
+    $(sel)?.addEventListener("input", renderMatchSendCandidates);
+    $(sel)?.addEventListener("change", renderMatchSendCandidates);
+  });
+  $("#matchCrossBranchIds")?.addEventListener("input", updateMatchSelectedCounter);
   if ($("#profileNoteForm")) $("#profileNoteForm").addEventListener("submit", submitProfileNote);
   if ($("#marriageForm")) $("#marriageForm").addEventListener("submit", submitMarriageComplete);
   if ($("#serviceAgreementForm")) $("#serviceAgreementForm").addEventListener("submit", submitServiceAgreement);
@@ -392,6 +406,7 @@ async function loadDashboardData() {
   state.agentPayouts = cleanAgentPayouts(result.agentPayouts || []);
   state.commonExpenses = cleanCommonExpenses(result.commonExpenses || []);
   state.meetings = cleanMeetings(result.meetings || []);
+  state.matchProposals = cleanMatchProposals(result.matchProposals || []);
   state.currentAgent = result.currentAgent || null;
   state.branches = result.branches || [];
   state.users = result.users || [];
@@ -692,6 +707,7 @@ function renderTabs() {
         ["agentPayouts", "Agent Payouts", "fa-hand-holding-dollar"],
         ["commonExpenses", "Common Expenses", "fa-receipt"],
         ["stories", "Stories", "fa-heart"],
+        ["matchTracking", "Match Tracking", "fa-handshake"],
         ["meetings", "Meeting Schedule", "fa-calendar-days"],
         ["marriages", "Marriages", "fa-ring"],
         ["agentForm", "Create Agent", "fa-user-plus"],
@@ -719,6 +735,7 @@ function renderTabs() {
       ["sa-all-profiles", "All Client Profiles", "fa-address-book"],
       ["sa-applications", "Franchise Applications", "fa-file-signature"],
       ["sa-requests", "Branch Requests", "fa-share-nodes"],
+      ["sa-matches", "Match Tracking", "fa-handshake"],
       ["sa-finance", "Fees & Settlements", "fa-coins"],
     ];
   } else if (state.session.accountRole === "super_admin" && state.session.workspace === "head_office") {
@@ -760,6 +777,7 @@ function renderDashboard() {
     $("#agentDashStats")?.classList.add("hidden");
     $("#franchisePanel")?.classList.remove("hidden");
     $("#crossBranchPanel")?.classList.add("hidden");
+    $("#matchTrackingPanel")?.classList.add("hidden");
     renderFranchisePanel();
     return;
   }
@@ -773,6 +791,7 @@ function renderDashboard() {
     $("#dashboardTablePanel")?.classList.add("hidden");
     $("#agentDashStats")?.classList.add("hidden");
     $("#crossBranchPanel")?.classList.add("hidden");
+    $("#matchTrackingPanel")?.classList.add("hidden");
     $("#franchisePanel")?.classList.remove("hidden");
     renderFranchisePanel();
     return;
@@ -787,9 +806,10 @@ function renderDashboard() {
 
   $("#dashboardOverview")?.classList.toggle("hidden", !isOverview);
   $("#agentDashStats")?.classList.toggle("hidden", isAdmin);
-  $("#dashboardTablePanel")?.classList.toggle("hidden", isOverview || state.activeTab === "franchise" || state.activeTab === "crossSearch");
+  $("#dashboardTablePanel")?.classList.toggle("hidden", isOverview || state.activeTab === "franchise" || state.activeTab === "crossSearch" || state.activeTab === "matchTracking");
   $("#franchisePanel")?.classList.toggle("hidden", state.activeTab !== "franchise");
   $("#crossBranchPanel")?.classList.toggle("hidden", state.activeTab !== "crossSearch");
+  $("#matchTrackingPanel")?.classList.toggle("hidden", state.activeTab !== "matchTracking");
 
   const filterPanel = $("#dashboardFilter");
   $("#storyTools").classList.toggle("hidden", !(state.activeTab === "stories" && isAdmin));
@@ -819,6 +839,7 @@ function renderDashboard() {
   }
   if (state.activeTab === "franchise") { renderFranchisePanel(); return; }
   if (state.activeTab === "crossSearch") { renderCrossBranchPanel(); return; }
+  if (state.activeTab === "matchTracking" && isAdmin) { renderMatchTrackingPanel(); return; }
 
   if (state.activeTab === "payments") {
     renderPaymentTable();
@@ -851,7 +872,7 @@ async function renderCrossBranchPanel(){
  <form id="crossBranchSearchForm" class="form-grid"><div class="field"><label>Keyword / Profile ID</label><input name="query" placeholder="ID, শিক্ষা, পেশা বা নামের অংশ"></div><div class="field"><label>Branch</label><select name="branchId" id="crossBranchSelect"><option value="">All other branches</option></select></div><div class="field"><label>Gender</label><select name="gender"><option value="">All</option><option>Male</option><option>Female</option></select></div><div class="field"><label>Age Min</label><input name="ageMin" type="number" min="18"></div><div class="field"><label>Age Max</label><input name="ageMax" type="number" min="18"></div><div class="field"><label>Height</label><input name="height" placeholder="যেমন 5'4"></div><div class="field"><label>Education</label><input name="education"></div><div class="field"><label>Occupation</label><input name="occupation"></div><div class="field"><label>District</label><input name="district"></div><div class="field"><label>Marital Status</label><select name="maritalStatus"><option value="">All</option><option>Never Married</option><option>Divorced</option><option>Widowed</option></select></div><div class="field"><label>Website Status</label><select name="publishStatus"><option value="">All verified</option><option value="published">Published</option><option value="unpublished">Unpublished</option></select></div><div class="field"><label>Sort</label><select name="sort"><option value="newest">Newest</option><option value="oldest">Oldest</option></select></div><button class="btn btn-primary" type="submit">Search Profiles</button></form>
  <div id="crossBranchResults" class="table-wrap" style="margin-top:16px"></div><h3 style="margin-top:20px">Branch-to-Branch Requests</h3><div id="branchRequestList" class="table-wrap">Loading…</div></div>`;
  const form=$("#crossBranchSearchForm");
- form?.addEventListener("submit",async e=>{e.preventDefault();const d=Object.fromEntries(new FormData(form).entries());const r=await api("crossBranchSearch",{token:state.session.token,...d});if(!r.ok)return toast(r.error);const select=$("#crossBranchSelect");if(select&&select.options.length===1)select.innerHTML='<option value="">All other branches</option>'+(r.branches||[]).map(b=>`<option value="${escapeAttr(b.branchId)}">${escapeHtml(b.branchName||b.branchId)}</option>`).join("");const box=$("#crossBranchResults");box.innerHTML=(r.profiles||[]).map(p=>`<article class="profile-card" style="padding:12px;margin:8px 0;display:flex;gap:12px;align-items:center"><div style="min-width:70px">${p.photo?`<img src="${escapeAttr(photoUrl(p.photo))}" style="width:68px;height:84px;object-fit:cover;border-radius:8px">`:''}</div><div style="flex:1"><strong>${escapeHtml(p.fullName||"")}</strong><div>${escapeHtml(p.id||"")} · ${escapeHtml(p.age||"")} · ${escapeHtml(p.height||"")}</div><div>${escapeHtml(p.education||"")} · ${escapeHtml(p.occupation||"")}</div><div>${escapeHtml(p.district||"")} · ${escapeHtml(p.branchName||"")}</div><button class="btn btn-soft" data-branch-request="${escapeAttr(p.id)}">Send Branch Request</button></div></article>`).join("")||"No matching verified profiles.";$$('[data-branch-request]',box).forEach(b=>b.addEventListener("click",async()=>{const form=await bbModal({title:'Branch Profile Request',message:'প্রোফাইলের মালিক ব্রাঞ্চের কাছে অনুরোধ পাঠান।',fields:[{name:'note',label:'Request Note (optional)'}],confirmText:'Send Request'});if(!form)return;const note=form.note||'';const x=await api("createBranchRequest",{token:state.session.token,profileId:b.dataset.branchRequest,note});if(!x.ok)return toast(x.error);toast("Request sent to profile owner branch.");loadBranchRequests();}));});
+ form?.addEventListener("submit",async e=>{e.preventDefault();const d=Object.fromEntries(new FormData(form).entries());const r=await api("crossBranchSearch",{token:state.session.token,...d});if(!r.ok)return toast(r.error);const select=$("#crossBranchSelect");if(select&&select.options.length===1)select.innerHTML='<option value="">All other branches</option>'+(r.branches||[]).map(b=>`<option value="${escapeAttr(b.branchId)}">${escapeHtml(b.branchName||b.branchId)}</option>`).join("");const box=$("#crossBranchResults");box.innerHTML=(r.profiles||[]).map(p=>`<article class="profile-card" style="padding:12px;margin:8px 0;display:flex;gap:12px;align-items:center"><div style="min-width:70px">${p.photo?`<img src="${escapeAttr(photoUrl(p.photo))}" style="width:68px;height:84px;object-fit:cover;border-radius:8px">`:''}</div><div style="flex:1"><strong>${escapeHtml(p.fullName||"")}</strong><div>${escapeHtml(p.id||"")} · ${escapeHtml(p.age||"")} · ${escapeHtml(p.height||"")}</div><div>${escapeHtml(p.education||"")} · ${escapeHtml(p.occupation||"")}</div><div>${escapeHtml(p.district||"")} · ${escapeHtml(p.branchName||"")}</div><div class="row-actions" style="margin-top:8px"><button class="btn btn-soft" data-branch-request="${escapeAttr(p.id)}">Send Branch Request</button><button class="btn btn-primary" data-cross-match="${escapeAttr(p.id)}">Track as Match</button></div></div></article>`).join("")||"No matching verified profiles.";$$('[data-branch-request]',box).forEach(b=>b.addEventListener("click",async()=>{const form=await bbModal({title:'Branch Profile Request',message:'প্রোফাইলের মালিক ব্রাঞ্চের কাছে অনুরোধ পাঠান।',fields:[{name:'note',label:'Request Note (optional)'}],confirmText:'Send Request'});if(!form)return;const note=form.note||'';const x=await api("createBranchRequest",{token:state.session.token,profileId:b.dataset.branchRequest,note});if(!x.ok)return toast(x.error);toast("Request sent to profile owner branch.");loadBranchRequests();}));$$('[data-cross-match]',box).forEach(b=>b.addEventListener("click",()=>openMatchSendModal(null, b.dataset.crossMatch)));});
  await loadBranchRequests();
 }
 async function loadBranchRequests(){const r=await api("listBranchRequests",{token:state.session.token});if(!r.ok)return toast(r.error);const box=$("#branchRequestList");if(!box)return;box.innerHTML=`<table><thead><tr><th>Profile</th><th>From</th><th>To</th><th>Requested By</th><th>Status</th><th>Action</th></tr></thead><tbody>${(r.requests||[]).map(x=>{const incoming=x.profileBranchId===state.session.branchId;return `<tr><td>${escapeHtml(x.profileId||"")}</td><td>${escapeHtml(x.fromBranchName||"")}</td><td>${escapeHtml(x.toBranchName||"")}</td><td>${escapeHtml(x.requestedByName||"")}</td><td>${escapeHtml(x.status||"")} · Consent: ${escapeHtml(x.clientConsent||"pending")}</td><td>${incoming&&x.status==="pending"?`<button class="btn btn-soft" data-branch-decision="${escapeAttr(x.requestId)}" data-status="accepted">Accept</button> <button class="btn btn-soft" data-branch-decision="${escapeAttr(x.requestId)}" data-status="rejected">Reject</button>`:(incoming&&x.status==="accepted"&&x.clientConsent!=="approved"?`<button class="btn btn-soft" data-branch-consent="${escapeAttr(x.requestId)}">Confirm Client Consent</button>`:(!incoming&&["accepted","connected"].includes(x.status)?`<button class="btn btn-soft" data-branch-view="${escapeAttr(x.requestId)}">View Shared Details</button>`:"—"))}</td></tr>`}).join("")||`<tr><td colspan="6">No branch requests.</td></tr>`}</tbody></table>`;$$('[data-branch-decision]',box).forEach(b=>b.addEventListener("click",async()=>{const x=await api("decideBranchRequest",{token:state.session.token,requestId:b.dataset.branchDecision,status:b.dataset.status});if(!x.ok)return toast(x.error);loadBranchRequests();}));$$('[data-branch-consent]',box).forEach(b=>b.addEventListener("click",async()=>{const consent=await bbModal({title:'Client Consent Confirmation',message:'ক্লায়েন্ট/পরিবার কি তথ্য শেয়ার করার সম্মতি দিয়েছেন?',fields:[{name:'phoneVisibility',label:'Phone / WhatsApp sharing',type:'select',options:[{value:'hidden',label:'শুধু প্রোফাইল তথ্য'},{value:'visible',label:'ফোন ও WhatsApp-সহ'}]}],confirmText:'Confirm Consent'});if(!consent)return;const x=await api("decideBranchRequest",{token:state.session.token,requestId:b.dataset.branchConsent,status:"accepted",clientConsent:"approved",phoneVisibility:consent.phoneVisibility});if(!x.ok)return toast(x.error);loadBranchRequests();}));$$('[data-branch-view]',box).forEach(b=>b.addEventListener("click",async()=>{const x=await api("getBranchRequestProfile",{token:state.session.token,requestId:b.dataset.branchView});if(!x.ok)return toast(x.error);const p=x.profile||{};const details=await bbModal({title:'Shared Client Details',message:`Profile: ${p.displayName||p.id}\nID: ${p.id}\nAge: ${p.age||''}\nEducation: ${p.education||''}\nOccupation: ${p.occupation||''}\nDistrict: ${p.district||''}\nPhone: ${p.phone||'Not shared'}`,confirmText:'Mark Connected'});if(details){const done=await api("markBranchRequestConnected",{token:state.session.token,requestId:b.dataset.branchView});if(!done.ok)return toast(done.error);loadBranchRequests();}}));}
@@ -879,7 +900,7 @@ async function renderFranchisePanel() {
   panel.innerHTML = `<div class="sa-workspace">
     <div class="sa-page-head">
       <div><div class="sa-kicker">BIBAH BANDHAN / SUPER ADMIN</div>
-      <h2>${({ "sa-dashboard":"Control Dashboard", "sa-branches":"Branch Network", "sa-create-branch":"Create New Branch", "sa-create-staff":"Create Staff Account", "sa-users":"User Directory", "sa-all-profiles":"All Client Profiles", "sa-applications":"Franchise Applications", "sa-requests":"Branch Requests", "sa-finance":"Fees & Settlements" })[view] || "Control Dashboard"}</h2>
+      <h2>${({ "sa-dashboard":"Control Dashboard", "sa-branches":"Branch Network", "sa-create-branch":"Create New Branch", "sa-create-staff":"Create Staff Account", "sa-users":"User Directory", "sa-all-profiles":"All Client Profiles", "sa-applications":"Franchise Applications", "sa-requests":"Branch Requests", "sa-matches":"All Branch Match Tracking", "sa-finance":"Fees & Settlements" })[view] || "Control Dashboard"}</h2>
       <p>এক জায়গা থেকে সম্পূর্ণ Branch Network ও Franchise পরিচালনা করুন</p></div>
       <button class="btn btn-soft" id="refreshFranchiseBtn"><i class="fa-solid fa-rotate"></i> Refresh</button>
     </div>
@@ -962,6 +983,16 @@ async function renderFranchisePanel() {
     content = `<section class="sa-card"><div class="sa-card-head"><div><h3>Franchise Applications</h3><p>Public website থেকে আসা আবেদন যাচাই করুন</p></div></div><div class="sa-table-wrap"><table><thead><tr><th>Applicant</th><th>Contact</th><th>Location</th><th>Office / Experience</th><th>Status</th><th>Action</th></tr></thead><tbody>${apps.map(a=>`<tr><td><strong>${escapeHtml(a.applicantName||"")}</strong><small>${escapeHtml(a.applicationId||"")}</small></td><td>${escapeHtml(a.phone||"")}<small>${escapeHtml(a.email||"")}</small></td><td>${escapeHtml([a.proposedLocation,a.city,a.district].filter(Boolean).join(", "))}<small>${escapeHtml(a.address||"")}</small></td><td>${escapeHtml(a.officeAvailable||"")}<small>${escapeHtml(a.experience||"")}</small></td><td>${escapeHtml(a.status||"pending")}</td><td>${a.status==="pending"?`<button class="btn btn-soft" data-app-review="${escapeAttr(a.applicationId)}" data-app-status="contacted">Contacted</button> <button class="btn btn-primary" data-app-review="${escapeAttr(a.applicationId)}" data-app-status="approved">Approve</button> <button class="btn btn-soft" data-app-review="${escapeAttr(a.applicationId)}" data-app-status="rejected">Reject</button>`:"—"}</td></tr>`).join("")||`<tr><td colspan="6" class="sa-empty-cell">এখনও কোনো আবেদন জমা পড়েনি।</td></tr>`}</tbody></table></div></section>`;
   } else if (view === "sa-requests") {
     content = `<section class="sa-card"><div class="sa-card-head"><div><h3>Branch-to-Branch Requests</h3><p>প্রোফাইলের মালিক শাখার অনুমোদন ও ক্লায়েন্ট সম্মতি যাচাই করুন</p></div></div><div id="saBranchRequests" class="sa-table-wrap">Loading requests…</div></section>`;
+  } else if (view === "sa-matches") {
+    content = `<section class="sa-card"><div class="sa-card-head"><div><h3>All Branch Match Tracking</h3><p>সব শাখার পাঠানো সম্বন্ধ, পছন্দ, দেখাশোনা ও ক্রস-ব্রাঞ্চ ম্যাচের পূর্ণ তদারকি</p></div></div>
+      <form id="saMatchesFilterForm" class="form-grid" style="grid-template-columns:repeat(5,minmax(0,1fr));margin-bottom:14px">
+        <div class="field"><label>Search</label><input name="query" placeholder="ID, নাম, Batch, মন্তব্য"></div>
+        <div class="field"><label>Branch</label><select name="branchId"><option value="">All Branches</option>${branches.map(b=>`<option value="${escapeAttr(b.branchId)}">${escapeHtml(b.branchName||b.branchId)}</option>`).join("")}</select></div>
+        <div class="field"><label>Stage</label><select name="stage"><option value="all">All Stages</option><option value="sent">Sent</option><option value="selected">Selected</option><option value="meeting_scheduled">Meeting Scheduled</option><option value="meeting_done">Meeting Done</option><option value="married">Married</option><option value="rejected">Rejected</option><option value="closed">Closed</option></select></div>
+        <div class="field"><label>Scope</label><select name="crossBranchOnly"><option value="false">All Matches</option><option value="true">Cross-Branch Only</option></select></div>
+        <div class="field" style="align-self:end"><button class="btn btn-primary" type="submit">Filter</button></div>
+      </form>
+      <div id="saMatchesList" class="sa-table-wrap">Loading match proposals…</div></section>`;
   } else if (view === "sa-finance") {
     const ledgerRows=(overviewResult.ledger||[]).map(x=>`<tr><td>${escapeHtml(x.branchId||"")}</td><td>${escapeHtml(x.entryType||"")}</td><td>${escapeHtml(x.period||"")}</td><td>${money(x.amount)}</td><td>${money(x.paidAmount)}</td><td>${money(x.balance)}</td><td>${escapeHtml(x.status||"")}</td><td>${Number(x.balance||0)>0?`<button class="btn btn-soft" data-ledger-pay="${escapeAttr(x.ledgerId)}" data-due="${Number(x.balance||0)}">Mark Paid</button>`:'Paid'}</td></tr>`).join("");
     const txRows=(overviewResult.transactions||[]).slice().reverse().map(x=>`<tr><td>${escapeHtml(x.timestamp||"")}</td><td>${escapeHtml(x.branchId||"")}</td><td>${escapeHtml(x.transactionType||"")}</td><td>${money(x.amount)}</td><td>${escapeHtml(x.paymentMode||"")}</td><td>${escapeHtml(x.reference||"")}</td></tr>`).join("");
@@ -1045,6 +1076,7 @@ async function renderFranchisePanel() {
   }
   if(view==="sa-applications") $$('[data-app-review]',panel).forEach(b=>b.addEventListener("click",async()=>{const x=await api("reviewFranchiseApplication",{token:state.session.token,applicationId:b.dataset.appReview,status:b.dataset.appStatus});if(!x.ok)return toast(x.error);toast("Application updated.");renderFranchisePanel();}));
   if(view==="sa-requests") loadSuperAdminBranchRequests();
+  if(view==="sa-matches") { $("#saMatchesFilterForm")?.addEventListener("submit", e => { e.preventDefault(); loadSuperAdminMatchProposals(Object.fromEntries(new FormData(e.currentTarget).entries())); }); loadSuperAdminMatchProposals({}); }
   $("#saGenerateFees")?.addEventListener("click",async()=>{const period=$("#saFeePeriod")?.value;if(!period)return toast("Select a month.");const x=await api("generateMonthlyBranchFees",{token:state.session.token,period});if(!x.ok)return toast(x.error);toast("Monthly fee entries created: "+x.created);renderFranchisePanel();});
   $("#bbFinanceSettingsForm")?.addEventListener("submit",async e=>{e.preventDefault();const d=Object.fromEntries(new FormData(e.target).entries());const x=await api("saveFranchiseSettings",{token:state.session.token,...d});if(!x.ok)return toast(x.error);toast("Fee settings updated. New bills will use these rates.");renderFranchisePanel();});
   $$('[data-ledger-pay]',panel).forEach(btn=>btn.addEventListener('click',async()=>{const f=await bbModal({title:'Monthly Branch Fee',message:'এই মাসের বিলের টাকা পাওয়া গেলে নিশ্চিত করুন।',fields:[{name:'amount',label:'Received Amount (₹)',type:'number',required:true,min:'0.01',step:'0.01',value:btn.dataset.due},{name:'paymentMode',label:'Payment Mode',type:'select',options:[{value:'Cash',label:'Cash'},{value:'UPI',label:'UPI'},{value:'Bank',label:'Bank Transfer'}]},{name:'reference',label:'Reference (optional)'}],confirmText:'Confirm Payment'});if(!f)return;const x=await api('recordFranchiseLedgerPayment',{token:state.session.token,ledgerId:btn.dataset.ledgerPay,amount:Number(f.amount),paymentMode:f.paymentMode,reference:f.reference||''});if(!x.ok)return toast(x.error);toast('Monthly bill payment updated.');renderFranchisePanel();}));
@@ -1687,6 +1719,7 @@ function openMeetingModal(meeting = {}, profile = null) {
   form.reset();
   fillMeetingProfileOptions();
   form.elements.meetingId.value = meeting.meetingId || "";
+  if (form.elements.matchId) form.elements.matchId.value = meeting.matchId || "";
   form.elements.status.value = meeting.status || "Scheduled";
   form.elements.meetingDate.value = formatDate(meeting.meetingDate) || new Date().toISOString().slice(0, 10);
   form.elements.meetingTime.value = meeting.meetingTime || "11:00";
@@ -2587,14 +2620,14 @@ async function submitProfileNote(event) {
   }
 }
 
-function openMarriageModal(profile) {
+function openMarriageModal(profile, partner = null) {
   activeMarriageProfile = profile;
   $("#marriageClient").textContent = `${profile.fullName || "Client"} (${profile.id || ""})`;
   const form = $("#marriageForm");
   form.reset();
   form.elements.marriageDate.value = formatDate(profile.marriageDate) || new Date().toISOString().slice(0, 10);
-  form.elements.marriedWithProfileId.value = profile.marriedWithProfileId || "";
-  form.elements.marriedWithName.value = profile.marriedWithName || "";
+  form.elements.marriedWithProfileId.value = partner?.id || profile.marriedWithProfileId || "";
+  form.elements.marriedWithName.value = partner?.name || profile.marriedWithName || "";
   form.elements.marriageNote.value = profile.marriageNote || "";
   openModal("marriageModal");
 }
@@ -3442,6 +3475,7 @@ function openDetails(profile) {
     </div>
     ${paymentPanel}
     ${isLoggedIn ? `<div class="row-actions detail-actions"></div>` : ""}
+    ${isLoggedIn && state.session?.role === "admin" ? buildProfileMatchHistoryHtml(profile) : ""}
     ${agreementScanPanel}
     ${otherDocumentsPanel}
     <div class="detail-list upgraded">${fields.map(([label, value]) => `<p><strong>${escapeHtml(label)}</strong>${formatDetailValue(value)}</p>`).join("")}</div>`;
@@ -3452,6 +3486,7 @@ function openDetails(profile) {
     addAction(detailActions, "Edit", "btn-gold", () => openProfileForm(profile));
     addAction(detailActions, "Payment", "btn-green", () => openPaymentModal(profile));
     if (state.session.role === "admin") {
+      addAction(detailActions, "Match / সম্বন্ধ পাঠান", "btn-primary", () => openMatchSendModal(profile));
       addAction(detailActions, "Schedule Meeting", "btn-blue", () => openMeetingModal({}, profile));
     }
     addAction(detailActions, "Requirement", "btn-blue", () => openProfileNoteModal(profile, "requirement"));
@@ -3469,6 +3504,7 @@ function openDetails(profile) {
       addAction(detailActions, "Share PDF", "btn-green", () => openProfilePdf(profile));
     }
   }
+  bindProfileMatchHistoryEvents($("#detailBody"), profile);
   openModal("detailModal");
 }
 
@@ -4464,6 +4500,8 @@ function logout(expired = false) {
   if (state.session?.token) api("logout", { token: state.session.token }).catch(() => {});
   clearInactivityTimer();
   state.session = null;
+  state.matchProposals = [];
+  state.matchSelectedIds = new Set();
   state.activeTab = "profiles";
   document.body.classList.remove("dashboard-mode", "admin-mode", "agent-mode", "sa-workspace-active");
   $("#workspaceSwitchBtn")?.classList.add("hidden");
@@ -4536,7 +4574,9 @@ function normalizeMessage(message) {
     "Note saved": ["নোট সেভ হয়েছে", "Client requirement / verification remark সফলভাবে সেভ হয়েছে।"],
     "Marriage completed": ["ম্যারেজ সম্পন্ন হিসেবে সেভ হয়েছে", "Client data delete না করে admin marriage record-এ রাখা হয়েছে।"],
     "Added to shortlist": ["Shortlist-এ যোগ হয়েছে", "এই profile shortlist-এ রাখা হয়েছে।"],
-    "Meeting deleted": ["Meeting ডিলিট হয়েছে", "Meeting schedule থেকে record সরানো হয়েছে।"]
+    "Meeting deleted": ["Meeting ডিলিট হয়েছে", "Meeting schedule থেকে record সরানো হয়েছে।"],
+    "Match proposal updated": ["ম্যাচ স্ট্যাটাস আপডেট হয়েছে", "সম্বন্ধের ধাপ ও মন্তব্য সফলভাবে সেভ হয়েছে।"],
+    "Match proposal deleted": ["ম্যাচ রেকর্ড সরানো হয়েছে", "সম্বন্ধের তালিকা থেকে রেকর্ডটি সরানো হয়েছে।"]
   };
   if (successMap[raw]) {
     return { type: "success", title: successMap[raw][0], text: successMap[raw][1] };
@@ -5023,3 +5063,625 @@ if ("serviceWorker" in navigator) {
     };
   }
 })();
+
+
+/* =====================================================================
+   BIBAH BANDHAN — MATCH PROPOSALS & PIPELINE TRACKING UI
+   Managers (Head Office / Branch Manager) & Super Admin oversight only.
+   ===================================================================== */
+
+const MATCH_STAGE_LABELS = {
+  sent: "Sent (পাঠানো)",
+  selected: "Selected (পছন্দ)",
+  meeting_scheduled: "Meeting Scheduled",
+  meeting_done: "Meeting Done",
+  married: "Married (বিবাহ)",
+  rejected: "Rejected (বাতিল)",
+  closed: "Closed (বন্ধ)"
+};
+
+function cleanMatchProposals(list) {
+  return (Array.isArray(list) ? list : []).filter((m) =>
+    String(m?.matchId || "").trim() ||
+    String(m?.clientProfileId || "").trim() ||
+    String(m?.suggestedProfileId || "").trim()
+  );
+}
+
+function matchStageBadge(stage) {
+  const clean = String(stage || "sent").trim().toLowerCase();
+  const label = MATCH_STAGE_LABELS[clean] || clean;
+  return `<span class="bb-stage-badge bb-stage-${escapeAttr(clean)}">${escapeHtml(label)}</span>`;
+}
+
+function activeBranchCodeForSession() {
+  if (!state.session) return "";
+  if (state.session.accountRole === "super_admin" && state.session.workspace === "head_office") return "BB-HO-001";
+  return state.session.branchId || "BB-HO-001";
+}
+
+function isOppositeGender(a, b) {
+  const aMale = isMaleProfile(a), aFemale = isFemaleProfile(a);
+  const bMale = isMaleProfile(b), bFemale = isFemaleProfile(b);
+  if (aMale && bFemale) return true;
+  if (aFemale && bMale) return true;
+  if (!aMale && !aFemale) return true;
+  if (!bMale && !bFemale) return true;
+  return false;
+}
+
+function proposalsForProfile(profileId) {
+  const pid = String(profileId || "").trim();
+  if (!pid) return [];
+  return cleanMatchProposals(state.matchProposals).filter((m) =>
+    String(m.clientProfileId || "") === pid || String(m.suggestedProfileId || "") === pid
+  );
+}
+
+function buildProfileMatchHistoryHtml(profile) {
+  if (!profile?.id) return "";
+  const list = proposalsForProfile(profile.id).slice().reverse();
+  const counts = {
+    sent: list.length,
+    selected: list.filter((m) => ["selected", "meeting_scheduled", "meeting_done", "married"].includes(String(m.stage || "").toLowerCase())).length,
+    meetings: list.filter((m) => ["meeting_scheduled", "meeting_done", "married"].includes(String(m.stage || "").toLowerCase()) || Boolean(m.meetingId)).length,
+    married: list.filter((m) => String(m.stage || "").toLowerCase() === "married").length
+  };
+  const rowsHtml = list.length ? list.map((m) => {
+    const isOutgoing = String(m.clientProfileId) === String(profile.id);
+    const otherId = isOutgoing ? m.suggestedProfileId : m.clientProfileId;
+    const otherName = isOutgoing ? m.suggestedName : m.clientName;
+    const otherBranch = isOutgoing ? (m.suggestedBranchName || m.suggestedBranchId) : (m.clientBranchName || m.clientBranchId);
+    const stage = String(m.stage || "sent").toLowerCase();
+    const isCross = String(m.isCrossBranch || "").toLowerCase() === "true";
+    return `<div class="bb-match-history-row" data-match-row="${escapeAttr(m.matchId)}">
+      <div class="bb-match-meta">
+        <strong>${escapeHtml(otherName || otherId)}</strong> (${escapeHtml(otherId)})
+        ${matchStageBadge(stage)}
+        ${m.priorityOrder ? `<span class="bb-prio-chip">#${escapeHtml(m.priorityOrder)}</span>` : ""}
+        ${isCross ? `<span class="bb-cross-badge"><i class="fa-solid fa-code-branch"></i> ${escapeHtml(otherBranch || "Cross-Branch")}</span>` : ""}
+        <small>${isOutgoing ? "পাঠানো হয়েছে (Outgoing)" : "অন্য পক্ষ থেকে এসেছে (Incoming)"} · ${escapeHtml(formatDate(m.sentDate) || m.sentDate || "")} ${m.batchLabel ? `· ${escapeHtml(m.batchLabel)}` : ""}</small>
+        ${m.clientFeedback ? `<small><strong>মন্তব্য:</strong> ${escapeHtml(m.clientFeedback)}</small>` : ""}
+        ${m.meetingId ? `<small><strong>Meeting ID:</strong> ${escapeHtml(m.meetingId)} ${m.meetingOutcome ? `(${escapeHtml(m.meetingOutcome)})` : ""}</small>` : ""}
+      </div>
+      <div class="row-actions">
+        ${stage === "sent" ? `<button type="button" class="btn btn-green" data-mh-select="${escapeAttr(m.matchId)}">Select ✓</button>` : ""}
+        ${["selected", "sent"].includes(stage) ? `<button type="button" class="btn btn-blue" data-mh-meeting="${escapeAttr(m.matchId)}">Meeting</button>` : ""}
+        ${["meeting_scheduled", "meeting_done"].includes(stage) ? `<button type="button" class="btn btn-green" data-mh-marriage="${escapeAttr(m.matchId)}">Marriage</button>` : ""}
+        <button type="button" class="btn btn-soft" data-mh-edit="${escapeAttr(m.matchId)}">Update</button>
+        ${!["rejected", "married", "closed"].includes(stage) ? `<button type="button" class="btn btn-danger" data-mh-reject="${escapeAttr(m.matchId)}">Reject</button>` : ""}
+      </div>
+    </div>`;
+  }).join("") : `<div class="note" style="padding:10px 4px">এই ক্লায়েন্টের জন্য এখনো কোনো সম্বন্ধ (Match Proposal) রেকর্ড করা হয়নি। উপরের "Match / সম্বন্ধ পাঠান" বাটন থেকে শুরু করুন।</div>`;
+
+  return `
+    <div class="bb-match-history-box">
+      <div class="bb-match-history-head">
+        <strong><i class="fa-solid fa-handshake"></i> সম্বন্ধ / Match History</strong>
+        <div class="bb-match-summary-strip">
+          <span>মোট পাঠানো: ${counts.sent}</span>
+          <span>পছন্দ: ${counts.selected}</span>
+          <span>দেখাশোনা: ${counts.meetings}</span>
+          <span>বিবাহ: ${counts.married}</span>
+        </div>
+      </div>
+      <div class="bb-match-history-list">${rowsHtml}</div>
+    </div>`;
+}
+
+function bindProfileMatchHistoryEvents(container, profile) {
+  if (!container) return;
+  $$("[data-mh-select]", container).forEach((btn) => btn.addEventListener("click", () => quickUpdateMatchStage(btn.dataset.mhSelect, "selected", profile)));
+  $$("[data-mh-reject]", container).forEach((btn) => btn.addEventListener("click", () => quickUpdateMatchStage(btn.dataset.mhReject, "rejected", profile)));
+  $$("[data-mh-edit]", container).forEach((btn) => btn.addEventListener("click", () => {
+    const proposal = cleanMatchProposals(state.matchProposals).find((m) => m.matchId === btn.dataset.mhEdit);
+    if (proposal) openMatchUpdateModal(proposal, profile);
+  }));
+  $$("[data-mh-meeting]", container).forEach((btn) => btn.addEventListener("click", () => {
+    const proposal = cleanMatchProposals(state.matchProposals).find((m) => m.matchId === btn.dataset.mhMeeting);
+    if (proposal) openMeetingFromMatch(proposal);
+  }));
+  $$("[data-mh-marriage]", container).forEach((btn) => btn.addEventListener("click", () => {
+    const proposal = cleanMatchProposals(state.matchProposals).find((m) => m.matchId === btn.dataset.mhMarriage);
+    if (proposal) openMarriageFromMatch(proposal);
+  }));
+}
+
+function renderMatchTrackingPanel() {
+  const panel = $("#matchTrackingPanel");
+  if (!panel) return;
+  const all = cleanMatchProposals(state.matchProposals).slice().reverse();
+  const activeBranch = activeBranchCodeForSession();
+  const stats = {
+    sent: all.length,
+    selected: all.filter((m) => String(m.stage || "").toLowerCase() === "selected").length,
+    scheduled: all.filter((m) => String(m.stage || "").toLowerCase() === "meeting_scheduled").length,
+    done: all.filter((m) => String(m.stage || "").toLowerCase() === "meeting_done").length,
+    married: all.filter((m) => String(m.stage || "").toLowerCase() === "married").length
+  };
+
+  const q = normalize(state.matchSearch || "");
+  const stageFilter = String(state.matchFilterStage || "all").toLowerCase();
+  const scopeFilter = String(state.matchFilterScope || "all").toLowerCase();
+
+  const filtered = all.filter((m) => {
+    const st = String(m.stage || "sent").toLowerCase();
+    const isCross = String(m.isCrossBranch || "").toLowerCase() === "true";
+    if (stageFilter !== "all" && st !== stageFilter) return false;
+    if (scopeFilter === "own" && isCross) return false;
+    if (scopeFilter === "cross" && !isCross) return false;
+    if (q) {
+      const hay = [m.matchId, m.clientProfileId, m.clientName, m.suggestedProfileId, m.suggestedName, m.batchLabel, m.clientFeedback, m.meetingId, m.clientBranchName, m.suggestedBranchName].map(normalize).join(" ");
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+
+  const stagePills = [
+    ["all", `সব (${all.length})`],
+    ["sent", `Sent (${all.filter((m) => String(m.stage || "").toLowerCase() === "sent").length})`],
+    ["selected", `Selected (${stats.selected})`],
+    ["meeting_scheduled", `Meeting Scheduled (${stats.scheduled})`],
+    ["meeting_done", `Meeting Done (${stats.done})`],
+    ["married", `Married (${stats.married})`],
+    ["rejected", `Rejected (${all.filter((m) => String(m.stage || "").toLowerCase() === "rejected").length})`],
+    ["closed", `Closed (${all.filter((m) => String(m.stage || "").toLowerCase() === "closed").length})`]
+  ];
+
+  const rowsHtml = filtered.length ? filtered.map((m) => {
+    const st = String(m.stage || "sent").toLowerCase();
+    const isCross = String(m.isCrossBranch || "").toLowerCase() === "true";
+    const isIncoming = activeBranch && m.suggestedBranchId === activeBranch && m.clientBranchId !== activeBranch;
+    const suggestedLocal = findProfileById(m.suggestedProfileId);
+    const linkedMeeting = m.meetingId ? cleanMeetings(state.meetings).find((mt) => mt.meetingId === m.meetingId) : null;
+
+    return `<tr>
+      <td>
+        <strong>${escapeHtml(formatDate(m.sentDate) || m.sentDate || "")}</strong>
+        <br><span class="note">${escapeHtml(m.batchLabel || m.matchId || "")}</span>
+        ${isIncoming ? `<br><span class="bb-cross-badge">Incoming</span>` : ""}
+      </td>
+      <td>
+        <strong>${escapeHtml(m.clientName || m.clientProfileId || "")}</strong>
+        <br><span class="note">${escapeHtml(m.clientProfileId || "")} · ${escapeHtml(m.clientBranchName || m.clientBranchId || "")}</span>
+      </td>
+      <td>
+        <strong>${escapeHtml(m.suggestedName || m.suggestedProfileId || "")}</strong>
+        <br><span class="note">${escapeHtml(m.suggestedProfileId || "")} · ${escapeHtml(m.suggestedBranchName || m.suggestedBranchId || "")}</span>
+        ${isCross ? `<br><span class="bb-cross-badge"><i class="fa-solid fa-code-branch"></i> Cross-Branch</span>` : ""}
+      </td>
+      <td>
+        ${matchStageBadge(st)}
+        ${m.priorityOrder ? `<span class="bb-prio-chip">#${escapeHtml(m.priorityOrder)}</span>` : ""}
+        ${m.meetingId ? `<br><span class="note">MTG: ${escapeHtml(m.meetingId)}</span>` : ""}
+      </td>
+      <td>
+        <div>${escapeHtml(m.clientFeedback || "—")}</div>
+        ${m.meetingOutcome ? `<span class="note"><strong>Result:</strong> ${escapeHtml(m.meetingOutcome)}</span>` : ""}
+      </td>
+      <td>
+        <div class="row-actions">
+          ${st === "sent" ? `<button type="button" class="btn btn-green" data-mt-select="${escapeAttr(m.matchId)}">Select ✓</button>` : ""}
+          ${["sent", "selected"].includes(st) ? `<button type="button" class="btn btn-blue" data-mt-meeting="${escapeAttr(m.matchId)}">Schedule Meeting</button>` : ""}
+          ${linkedMeeting ? `<button type="button" class="btn btn-blue" data-mt-open-meeting="${escapeAttr(m.meetingId)}">Open Meeting</button>` : ""}
+          ${["meeting_scheduled", "meeting_done"].includes(st) ? `<button type="button" class="btn btn-green" data-mt-marriage="${escapeAttr(m.matchId)}">Complete Marriage</button>` : ""}
+          ${suggestedLocal ? `<button type="button" class="btn btn-soft" data-mt-pdf="${escapeAttr(suggestedLocal.id)}">Share PDF</button>` : ""}
+          <button type="button" class="btn btn-gold" data-mt-edit="${escapeAttr(m.matchId)}">Update</button>
+          ${!["rejected", "married", "closed"].includes(st) ? `<button type="button" class="btn btn-danger" data-mt-reject="${escapeAttr(m.matchId)}">Reject</button>` : ""}
+          ${!isIncoming ? `<button type="button" class="btn btn-soft" data-mt-delete="${escapeAttr(m.matchId)}" title="Remove"><i class="fa-solid fa-trash"></i></button>` : ""}
+        </div>
+      </td>
+    </tr>`;
+  }).join("") : `<tr><td colspan="6">এই ফিল্টারে কোনো Match Proposal পাওয়া যায়নি। "+ Send Proposals" বাটনে ক্লিক করে সম্বন্ধ পাঠানো শুরু করুন।</td></tr>`;
+
+  panel.innerHTML = `
+    <div class="panel">
+      <div class="section-head" style="margin-bottom:10px">
+        <div>
+          <h2 style="font-size:1.3rem">Match Tracking (সম্বন্ধ ট্র্যাকিং)</h2>
+          <p>কার জন্য কোন প্রোফাইল পাঠানো হলো, কোনগুলো পছন্দ হলো, এবং কোনটি দেখাশোনা থেকে বিয়ে পর্যন্ত গেল—সব এক জায়গায়।</p>
+        </div>
+        <button type="button" class="btn btn-primary" id="openMatchSendBtn"><i class="fa-solid fa-paper-plane"></i> + Send Proposals</button>
+      </div>
+
+      <div class="bb-match-stats">
+        <div class="bb-match-stat"><span>মোট পাঠানো (Sent)</span><strong>${stats.sent}</strong></div>
+        <div class="bb-match-stat"><span>পরিবারের পছন্দ (Selected)</span><strong>${stats.selected}</strong></div>
+        <div class="bb-match-stat"><span>মিটিং ঠিক (Scheduled)</span><strong>${stats.scheduled}</strong></div>
+        <div class="bb-match-stat"><span>দেখাশোনা সম্পন্ন (Done)</span><strong>${stats.done}</strong></div>
+        <div class="bb-match-stat"><span>বিবাহ সম্পন্ন (Married)</span><strong>${stats.married}</strong></div>
+      </div>
+
+      <div class="bb-match-toolbar">
+        <div class="bb-match-pills">
+          ${stagePills.map(([key, label]) => `<button type="button" class="bb-match-pill ${stageFilter === key ? "active" : ""}" data-mt-stage="${escapeAttr(key)}">${escapeHtml(label)}</button>`).join("")}
+        </div>
+        <div class="bb-match-filters">
+          <select id="matchScopeFilter">
+            <option value="all" ${scopeFilter === "all" ? "selected" : ""}>সব শাখা</option>
+            <option value="own" ${scopeFilter === "own" ? "selected" : ""}>নিজ শাখা</option>
+            <option value="cross" ${scopeFilter === "cross" ? "selected" : ""}>Cross-Branch</option>
+          </select>
+          <input id="matchTrackingSearch" type="search" value="${escapeAttr(state.matchSearch || "")}" placeholder="নাম / ID / Batch খুঁজুন">
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>তারিখ / Batch</th>
+              <th>মূল ক্লায়েন্ট</th>
+              <th>প্রস্তাবিত প্রোফাইল</th>
+              <th>ধাপ ও ক্রম</th>
+              <th>মন্তব্য ও ফলাফল</th>
+              <th>কাজ</th>
+            </tr>
+          </thead>
+          <tbody>${rowsHtml}</tbody>
+        </table>
+      </div>
+    </div>`;
+
+  $("#openMatchSendBtn", panel)?.addEventListener("click", () => openMatchSendModal());
+  $$("[data-mt-stage]", panel).forEach((btn) => btn.addEventListener("click", () => {
+    state.matchFilterStage = btn.dataset.mtStage || "all";
+    renderMatchTrackingPanel();
+  }));
+  $("#matchScopeFilter", panel)?.addEventListener("change", (e) => {
+    state.matchFilterScope = e.target.value || "all";
+    renderMatchTrackingPanel();
+  });
+  $("#matchTrackingSearch", panel)?.addEventListener("input", (e) => {
+    state.matchSearch = e.target.value || "";
+    renderMatchTrackingPanel();
+  });
+  $$("[data-mt-select]", panel).forEach((btn) => btn.addEventListener("click", () => quickUpdateMatchStage(btn.dataset.mtSelect, "selected")));
+  $$("[data-mt-reject]", panel).forEach((btn) => btn.addEventListener("click", () => quickUpdateMatchStage(btn.dataset.mtReject, "rejected")));
+  $$("[data-mt-edit]", panel).forEach((btn) => btn.addEventListener("click", () => {
+    const proposal = all.find((m) => m.matchId === btn.dataset.mtEdit);
+    if (proposal) openMatchUpdateModal(proposal);
+  }));
+  $$("[data-mt-meeting]", panel).forEach((btn) => btn.addEventListener("click", () => {
+    const proposal = all.find((m) => m.matchId === btn.dataset.mtMeeting);
+    if (proposal) openMeetingFromMatch(proposal);
+  }));
+  $$("[data-mt-open-meeting]", panel).forEach((btn) => btn.addEventListener("click", () => {
+    const mt = cleanMeetings(state.meetings).find((x) => x.meetingId === btn.dataset.mtOpenMeeting);
+    if (mt) openMeetingModal(mt);
+  }));
+  $$("[data-mt-marriage]", panel).forEach((btn) => btn.addEventListener("click", () => {
+    const proposal = all.find((m) => m.matchId === btn.dataset.mtMarriage);
+    if (proposal) openMarriageFromMatch(proposal);
+  }));
+  $$("[data-mt-pdf]", panel).forEach((btn) => btn.addEventListener("click", () => {
+    const p = findProfileById(btn.dataset.mtPdf);
+    if (p) openProfilePdf(p);
+  }));
+  $$("[data-mt-delete]", panel).forEach((btn) => btn.addEventListener("click", () => deleteMatchProposal(btn.dataset.mtDelete)));
+}
+
+function openMatchSendModal(clientProfile = null, prefillCrossBranchId = "") {
+  if (state.session?.role !== "admin") return toast("শুধুমাত্র Branch Manager এবং Super Admin ম্যাচিং পরিচালনা করতে পারবেন।");
+  const activeProfiles = activeClientProfiles();
+  if (!activeProfiles.length) return toast("কোনো অ্যাক্টিভ ক্লায়েন্ট প্রোফাইল পাওয়া যায়নি।");
+
+  const form = $("#matchSendForm");
+  if (!form) return;
+  form.reset();
+  state.matchSelectedIds = new Set();
+
+  const select = $("#matchSendClientSelect");
+  select.innerHTML = activeProfiles.map((p) => `<option value="${escapeAttr(p.id)}">${escapeHtml(p.fullName || p.id)} (${escapeHtml(p.id)}) · ${escapeHtml(p.gender || "")}, ${escapeHtml(p.age || "")} yrs · ${escapeHtml(p.district || "")}</option>`).join("");
+  if (clientProfile?.id) select.value = clientProfile.id;
+
+  const today = new Date().toISOString().slice(0, 10);
+  if ($("#matchSentDate")) $("#matchSentDate").value = today;
+  if ($("#matchBatchLabel")) $("#matchBatchLabel").value = `Batch ${today}`;
+  if ($("#matchCrossBranchIds")) $("#matchCrossBranchIds").value = prefillCrossBranchId || "";
+  if ($("#matchPickHideSent")) $("#matchPickHideSent").value = "hide";
+
+  renderMatchSendCandidates();
+  openModal("matchSendModal");
+}
+
+function renderMatchSendCandidates() {
+  const clientId = $("#matchSendClientSelect")?.value || "";
+  const client = findProfileById(clientId);
+  const banner = $("#matchSendClientBanner");
+  const listBox = $("#matchCandidateList");
+  if (!client || !listBox) return;
+
+  const existingForClient = cleanMatchProposals(state.matchProposals).filter((m) => String(m.clientProfileId) === String(client.id));
+  const sentMap = new Map(existingForClient.map((m) => [String(m.suggestedProfileId), m]));
+
+  if (banner) {
+    const prefs = [
+      client.prefAgeRange && `বয়স: ${client.prefAgeRange}`,
+      client.prefHeight && `উচ্চতা: ${client.prefHeight}`,
+      client.prefEducationLevel && `শিক্ষা: ${client.prefEducationLevel}`,
+      client.prefLivelihood && `পেশা: ${client.prefLivelihood}`
+    ].filter(Boolean).join(" · ");
+    banner.innerHTML = `
+      <div>
+        <strong>${escapeHtml(client.fullName || client.id)} (${escapeHtml(client.id)})</strong>
+        <small>${escapeHtml([client.gender, client.age ? `${client.age} yrs` : "", client.height, client.education, client.occupation, client.district].filter(Boolean).join(" · "))}</small>
+        ${prefs ? `<small><strong>পছন্দ:</strong> ${escapeHtml(prefs)}</small>` : ""}
+        ${client.specialRequirement ? `<small><strong>বিশেষ চাহিদা:</strong> ${escapeHtml(client.specialRequirement)}</small>` : ""}
+      </div>
+      <div class="bb-match-summary-strip">
+        <span>আগে পাঠানো: ${existingForClient.length}</span>
+        <span>পছন্দ: ${existingForClient.filter((m) => String(m.stage || "").toLowerCase() === "selected").length}</span>
+      </div>`;
+  }
+
+  const q = normalize($("#matchPickSearch")?.value || "");
+  const minAge = Number($("#matchPickAgeMin")?.value || 0);
+  const maxAge = Number($("#matchPickAgeMax")?.value || 0);
+  const dist = normalize($("#matchPickDistrict")?.value || "");
+  const hideSent = ($("#matchPickHideSent")?.value || "hide") === "hide";
+
+  const candidates = activeClientProfiles().filter((p) => {
+    if (String(p.id) === String(client.id)) return false;
+    if (!isOppositeGender(client, p)) return false;
+    if (hideSent && sentMap.has(String(p.id))) return false;
+    const age = Number(p.age || 0);
+    if (minAge && age && age < minAge) return false;
+    if (maxAge && age && age > maxAge) return false;
+    if (dist && !normalize([p.district, p.villageTown, p.policestation].filter(Boolean).join(" ")).includes(dist)) return false;
+    if (q) {
+      const hay = [p.id, p.fullName, p.education, p.occupation, p.district, p.religion, p.community, p.height].map(normalize).join(" ");
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+
+  if (!candidates.length) {
+    listBox.innerHTML = `<div class="note" style="grid-column:1/-1;padding:12px">এই ফিল্টারে নতুন কোনো প্রোফাইল পাওয়া যায়নি। অন্য ব্রাঞ্চের প্রোফাইল পাঠাতে নিচের Cross-Branch ID ঘরে আইডি লিখুন।</div>`;
+    updateMatchSelectedCounter();
+    return;
+  }
+
+  listBox.innerHTML = candidates.map((p) => {
+    const prev = sentMap.get(String(p.id));
+    const picked = state.matchSelectedIds.has(String(p.id));
+    const photo = photoUrl(p.photo);
+    return `<label class="bb-match-pick-card ${picked ? "picked" : ""} ${prev ? "already-sent" : ""}">
+      <input type="checkbox" value="${escapeAttr(p.id)}" ${picked ? "checked" : ""} ${prev ? "disabled" : ""}>
+      <div class="bb-match-pick-avatar">${photo ? `<img src="${escapeAttr(photo)}" referrerpolicy="no-referrer" alt="">` : initials(p.fullName)}</div>
+      <div class="bb-match-pick-info">
+        <strong>${escapeHtml(p.fullName || p.id)}</strong>
+        <small>${escapeHtml(p.id)} · ${escapeHtml(p.age ? `${p.age} yrs` : "")} ${p.height ? `· ${escapeHtml(p.height)}` : ""}</small>
+        <small>${escapeHtml([p.education, p.occupation].filter(Boolean).join(" · "))}</small>
+        <small>${escapeHtml([p.district, p.community].filter(Boolean).join(" · "))}</small>
+        ${prev ? `<span class="bb-stage-badge bb-stage-${escapeAttr(prev.stage || "sent")}">Already Sent (${escapeHtml(prev.stage || "sent")})</span>` : ""}
+      </div>
+    </label>`;
+  }).join("");
+
+  $$('input[type="checkbox"]', listBox).forEach((cb) => {
+    cb.addEventListener("change", () => {
+      const card = cb.closest(".bb-match-pick-card");
+      if (cb.checked) {
+        state.matchSelectedIds.add(cb.value);
+        card?.classList.add("picked");
+      } else {
+        state.matchSelectedIds.delete(cb.value);
+        card?.classList.remove("picked");
+      }
+      updateMatchSelectedCounter();
+    });
+  });
+  updateMatchSelectedCounter();
+}
+
+function updateMatchSelectedCounter() {
+  const crossRaw = String($("#matchCrossBranchIds")?.value || "").split(/[\s,;]+/).map((x) => x.trim()).filter(Boolean);
+  const total = state.matchSelectedIds.size + crossRaw.length;
+  if ($("#matchSelectedCount")) {
+    $("#matchSelectedCount").textContent = `নির্বাচিত: ${total} টি প্রোফাইল${crossRaw.length ? ` (Cross-Branch: ${crossRaw.length})` : ""}`;
+  }
+}
+
+async function submitMatchSend(event) {
+  event.preventDefault();
+  if (state.session?.role !== "admin") return toast("Manager permission required.");
+  const clientProfileId = $("#matchSendClientSelect")?.value || "";
+  const crossIds = String($("#matchCrossBranchIds")?.value || "").split(/[\s,;]+/).map((x) => x.trim()).filter(Boolean);
+  const suggestedProfileIds = [...new Set([...state.matchSelectedIds, ...crossIds])];
+  if (!clientProfileId || !suggestedProfileIds.length) {
+    return toast("কমপক্ষে একটি প্রোফাইল নির্বাচন করুন।", "error");
+  }
+
+  const button = $("#matchSendSubmitBtn");
+  if (button) { button.disabled = true; button.textContent = "Saving..."; }
+  try {
+    const result = await api("sendMatchProposals", {
+      token: state.session.token,
+      clientProfileId,
+      suggestedProfileIds,
+      batchLabel: $("#matchBatchLabel")?.value || "",
+      sentDate: $("#matchSentDate")?.value || "",
+      clientFeedback: $("#matchInitialNote")?.value || ""
+    });
+    if (!result.ok) throw new Error(result.error || "Match proposal save failed");
+    closeModals();
+    state.matchSelectedIds = new Set();
+    await loadDashboardData();
+    const skippedCount = (result.skipped || []).length;
+    const msg = `${result.count || 0} টি প্রোফাইল সফলভাবে Sent হিসেবে রেকর্ড হয়েছে।${skippedCount ? ` (${skippedCount} টি ডুপ্লিকেট বা অনুপযুক্ত হওয়ায় বাদ গেছে)` : ""}`;
+    toast(msg, "success");
+    if (state.activeTab === "matchTracking") renderMatchTrackingPanel();
+  } catch (error) {
+    toast(error.message, "error");
+  } finally {
+    if (button) { button.disabled = false; button.textContent = "Save & Mark as Sent"; }
+  }
+}
+
+function openMatchUpdateModal(proposal, returnProfile = null) {
+  state.activeMatchUpdate = { proposal, returnProfile };
+  const form = $("#matchUpdateForm");
+  if (!form || !proposal) return;
+  form.reset();
+  form.elements.matchId.value = proposal.matchId || "";
+  form.elements.stage.value = String(proposal.stage || "sent").toLowerCase();
+  form.elements.priorityOrder.value = proposal.priorityOrder || "";
+  form.elements.clientFeedback.value = proposal.clientFeedback || "";
+  form.elements.meetingOutcome.value = proposal.meetingOutcome || "";
+  if ($("#matchUpdateSummary")) {
+    $("#matchUpdateSummary").textContent = `${proposal.clientName || proposal.clientProfileId} → ${proposal.suggestedName || proposal.suggestedProfileId} (${proposal.matchId})`;
+  }
+  openModal("matchUpdateModal");
+}
+
+async function submitMatchUpdate(event) {
+  event.preventDefault();
+  const form = event.target;
+  const button = form.querySelector("button[type='submit']");
+  if (button) { button.disabled = true; button.textContent = "Saving..."; }
+  try {
+    const payload = Object.fromEntries(new FormData(form).entries());
+    const result = await api("updateMatchProposal", { ...payload, token: state.session.token });
+    if (!result.ok) throw new Error(result.error || "Match update failed");
+    const returnProfile = state.activeMatchUpdate?.returnProfile || null;
+    state.activeMatchUpdate = null;
+    closeModals();
+    await loadDashboardData();
+    toast("Match proposal updated");
+    if (returnProfile?.id) {
+      const fresh = findProfileById(returnProfile.id);
+      if (fresh) openDetails(fresh);
+    }
+  } catch (error) {
+    toast(error.message, "error");
+  } finally {
+    if (button) { button.disabled = false; button.textContent = "Save Update"; }
+  }
+}
+
+async function quickUpdateMatchStage(matchId, stage, returnProfile = null) {
+  const proposal = cleanMatchProposals(state.matchProposals).find((m) => m.matchId === matchId);
+  if (!proposal) return;
+  if (stage === "selected") {
+    const existingSelected = cleanMatchProposals(state.matchProposals).filter((m) =>
+      String(m.clientProfileId) === String(proposal.clientProfileId) &&
+      ["selected", "meeting_scheduled", "meeting_done"].includes(String(m.stage || "").toLowerCase())
+    );
+    const nextPriority = String(existingSelected.length + 1);
+    const input = await bbModal({
+      title: "পরিবারের পছন্দ মার্ক করুন",
+      message: `${proposal.clientName || proposal.clientProfileId} ← ${proposal.suggestedName || proposal.suggestedProfileId}`,
+      fields: [
+        { name: "priorityOrder", label: "দেখার ক্রম (Priority #)", type: "number", value: nextPriority, min: "1" },
+        { name: "clientFeedback", label: "পরিবারের মন্তব্য (ঐচ্ছিক)", value: proposal.clientFeedback || "" }
+      ],
+      confirmText: "Mark as Selected"
+    });
+    if (!input) return;
+    const res = await api("updateMatchProposal", {
+      token: state.session.token,
+      matchId,
+      stage: "selected",
+      priorityOrder: input.priorityOrder || nextPriority,
+      clientFeedback: input.clientFeedback || ""
+    });
+    if (!res.ok) return toast(res.error || "Update failed", "error");
+  } else {
+    const input = await bbModal({
+      title: "সম্বন্ধ বাতিল / Reject করুন",
+      message: `${proposal.clientName || proposal.clientProfileId} → ${proposal.suggestedName || proposal.suggestedProfileId}`,
+      fields: [
+        { name: "clientFeedback", label: "কারণ / মন্তব্য (ঐচ্ছিক)", value: proposal.clientFeedback || "" }
+      ],
+      confirmText: "Mark Rejected",
+      danger: true
+    });
+    if (!input) return;
+    const res = await api("updateMatchProposal", {
+      token: state.session.token,
+      matchId,
+      stage: "rejected",
+      clientFeedback: input.clientFeedback || ""
+    });
+    if (!res.ok) return toast(res.error || "Update failed", "error");
+  }
+  await loadDashboardData();
+  toast("Match proposal updated");
+  if (returnProfile?.id) {
+    const fresh = findProfileById(returnProfile.id);
+    if (fresh) openDetails(fresh);
+  }
+}
+
+async function deleteMatchProposal(matchId) {
+  const confirmed = await bbModal({
+    title: "Match Proposal সরান",
+    message: "এই ম্যাচ রেকর্ডটি সরাতে চান? মিটিং বা বিয়ের রেকর্ড যুক্ত থাকলে এটি ডিলিট না হয়ে Closed হিসেবে থাকবে।",
+    confirmText: "Confirm",
+    danger: true
+  });
+  if (!confirmed) return;
+  const res = await api("deleteMatchProposal", { token: state.session.token, matchId });
+  if (!res.ok) return toast(res.error || "Delete failed", "error");
+  await loadDashboardData();
+  toast(res.closedOnly ? res.message : "Match proposal deleted", "success");
+}
+
+function openMeetingFromMatch(proposal) {
+  if (!proposal) return;
+  const clientIsFemale = /female|bride|মেয়ে|মেয়ে|পাত্রী|কনে/i.test(String(proposal.clientGender || ""));
+  const suggestedIsFemale = /female|bride|মেয়ে|মেয়ে|পাত্রী|কনে/i.test(String(proposal.suggestedGender || ""));
+  let maleId = "", femaleId = "";
+  if (clientIsFemale && !suggestedIsFemale) {
+    femaleId = proposal.clientProfileId;
+    maleId = proposal.suggestedProfileId;
+  } else if (!clientIsFemale && suggestedIsFemale) {
+    maleId = proposal.clientProfileId;
+    femaleId = proposal.suggestedProfileId;
+  } else {
+    maleId = proposal.clientProfileId;
+    femaleId = proposal.suggestedProfileId;
+  }
+  openMeetingModal({
+    matchId: proposal.matchId,
+    maleProfileId: maleId,
+    femaleProfileId: femaleId,
+    adminRemarks: proposal.clientFeedback || ""
+  });
+}
+
+function openMarriageFromMatch(proposal) {
+  if (!proposal) return;
+  const localClient = findProfileById(proposal.clientProfileId);
+  const localSuggested = findProfileById(proposal.suggestedProfileId);
+  if (localClient) {
+    openMarriageModal(localClient, { id: proposal.suggestedProfileId, name: proposal.suggestedName });
+  } else if (localSuggested) {
+    openMarriageModal(localSuggested, { id: proposal.clientProfileId, name: proposal.clientName });
+  } else {
+    toast("এই জোড়ার প্রোফাইল আপনার ব্রাঞ্চে পাওয়া যায়নি।", "error");
+  }
+}
+
+async function loadSuperAdminMatchProposals(filters = {}) {
+  const box = $("#saMatchesList");
+  if (!box) return;
+  box.innerHTML = `<div class="sa-loading">Match proposals loading…</div>`;
+  const r = await api("listMatchProposals", { token: state.session.token, ...filters });
+  if (!r.ok) {
+    box.innerHTML = `<div class="sa-empty">${escapeHtml(r.error || "Load failed")}</div>`;
+    return;
+  }
+  const rows = cleanMatchProposals(r.matchProposals || []);
+  box.innerHTML = `<table>
+    <thead><tr><th>Date / Batch</th><th>Client</th><th>Suggested Profile</th><th>Stage</th><th>Meeting / Feedback</th></tr></thead>
+    <tbody>${rows.map((m) => `<tr>
+      <td><strong>${escapeHtml(formatDate(m.sentDate) || m.sentDate || "")}</strong><small>${escapeHtml(m.batchLabel || m.matchId || "")}</small></td>
+      <td><strong>${escapeHtml(m.clientName || "")}</strong><small>${escapeHtml(m.clientProfileId || "")} · ${escapeHtml(m.clientBranchName || m.clientBranchId || "")}</small></td>
+      <td><strong>${escapeHtml(m.suggestedName || "")}</strong><small>${escapeHtml(m.suggestedProfileId || "")} · ${escapeHtml(m.suggestedBranchName || m.suggestedBranchId || "")}</small>${String(m.isCrossBranch || "").toLowerCase() === "true" ? `<br><span class="bb-cross-badge">Cross-Branch</span>` : ""}</td>
+      <td>${matchStageBadge(m.stage)}${m.priorityOrder ? `<span class="bb-prio-chip">#${escapeHtml(m.priorityOrder)}</span>` : ""}</td>
+      <td>${m.meetingId ? `<strong>${escapeHtml(m.meetingId)}</strong> · ` : ""}${escapeHtml(m.meetingOutcome || "")}<small>${escapeHtml(m.clientFeedback || "—")}</small></td>
+    </tr>`).join("") || `<tr><td colspan="5" class="sa-empty-cell">কোনো Match Proposal পাওয়া যায়নি।</td></tr>`}</tbody>
+  </table>`;
+}

@@ -5833,6 +5833,65 @@ body.dashboard-mode.sa-workspace-active .btn-soft,
 
 </style>
 
+
+<style id="bb-match-proposals-style">
+/* Scoped Match Proposals & Pipeline Tracking UI */
+.bb-match-stats { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; margin: 14px 0 18px; }
+.bb-match-stat { padding: 14px 16px; border-radius: 14px; background: linear-gradient(145deg, rgba(255,255,255,.94), rgba(255,247,243,.86)); border: 1px solid rgba(167,25,63,.14); box-shadow: 0 8px 22px rgba(87,31,27,.06); }
+.bb-match-stat span { display: block; font-size: .78rem; font-weight: 700; color: var(--muted); }
+.bb-match-stat strong { display: block; margin-top: 4px; font-size: 1.5rem; color: var(--rose-dark); }
+.bb-match-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; padding: 12px 14px; border-radius: 14px; background: rgba(255,255,255,.86); border: 1px solid var(--line); }
+.bb-match-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+.bb-match-pill { border: 1px solid var(--line); background: #fff; color: #5b4641; border-radius: 999px; padding: 6px 12px; font-size: .8rem; font-weight: 800; cursor: pointer; transition: .15s ease; }
+.bb-match-pill.active { background: var(--rose); color: #fff; border-color: var(--rose); }
+.bb-match-filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.bb-match-filters input, .bb-match-filters select { width: auto; min-height: 38px; padding: 6px 10px; font-size: .85rem; }
+.bb-stage-badge { display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 999px; font-size: .75rem; font-weight: 800; white-space: nowrap; }
+.bb-stage-sent { background: #e8f1ff; color: #1d4ed8; }
+.bb-stage-selected { background: #fef3c7; color: #b45309; }
+.bb-stage-meeting_scheduled { background: #ede9fe; color: #6d28d9; }
+.bb-stage-meeting_done { background: #cffafe; color: #0e7490; }
+.bb-stage-married { background: #d1fae5; color: #047857; }
+.bb-stage-rejected { background: #fee2e2; color: #b91c1c; }
+.bb-stage-closed { background: #f3f4f6; color: #4b5563; }
+.bb-cross-badge { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px; font-size: .7rem; font-weight: 800; background: #fff0f6; color: #a7193f; border: 1px solid rgba(167,25,63,.2); margin-top: 3px; }
+.bb-prio-chip { display: inline-flex; align-items: center; padding: 2px 7px; border-radius: 999px; font-size: .72rem; font-weight: 900; background: #4b1028; color: #fde68a; margin-left: 5px; }
+.bb-match-client-banner { padding: 12px 14px; border-radius: 12px; background: #fff8f4; border: 1px solid var(--line); margin-bottom: 12px; display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; justify-content: space-between; }
+.bb-match-client-banner strong { color: var(--rose-dark); font-size: 1rem; }
+.bb-match-client-banner small { color: var(--muted); display: block; font-size: .8rem; margin-top: 2px; }
+.bb-match-filter-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin-bottom: 10px; }
+.bb-match-picker-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; max-height: 40vh; overflow-y: auto; padding: 4px 2px; margin-bottom: 12px; }
+.bb-match-pick-card { display: flex; gap: 10px; align-items: flex-start; padding: 10px; border: 1.5px solid var(--line); border-radius: 12px; background: #fff; cursor: pointer; transition: border-color .15s, background .15s; }
+.bb-match-pick-card.picked { border-color: var(--rose); background: #fff5f8; box-shadow: 0 6px 16px rgba(167,25,63,.1); }
+.bb-match-pick-card.already-sent { opacity: .66; background: #f9fafb; cursor: not-allowed; }
+.bb-match-pick-card input[type="checkbox"] { width: 18px; height: 18px; min-height: 18px; margin-top: 3px; flex: 0 0 18px; }
+.bb-match-pick-avatar { width: 46px; height: 56px; border-radius: 8px; object-fit: cover; background: #f3e4dc; flex: 0 0 46px; display: grid; place-items: center; color: var(--rose); font-weight: 800; font-size: .85rem; overflow: hidden; }
+.bb-match-pick-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.bb-match-pick-info { min-width: 0; flex: 1; font-size: .82rem; line-height: 1.38; }
+.bb-match-pick-info strong { display: block; color: var(--ink); font-size: .9rem; }
+.bb-match-pick-info small { color: var(--muted); display: block; }
+.bb-match-send-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; padding-top: 12px; border-top: 1px solid var(--line); }
+.bb-match-history-box { margin: 14px 0 16px; border: 1px solid rgba(167,25,63,.2); border-radius: 12px; background: #fffaf8; overflow: hidden; }
+.bb-match-history-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 11px 14px; background: linear-gradient(135deg, rgba(167,25,63,.09), rgba(216,164,58,.1)); border-bottom: 1px solid var(--line); }
+.bb-match-history-head strong { color: var(--rose-dark); font-size: .95rem; }
+.bb-match-summary-strip { display: flex; flex-wrap: wrap; gap: 6px; }
+.bb-match-summary-strip span { padding: 3px 9px; border-radius: 999px; background: #fff; border: 1px solid var(--line); font-size: .76rem; font-weight: 800; color: #4b3935; }
+.bb-match-history-list { display: grid; gap: 8px; padding: 12px; max-height: 300px; overflow-y: auto; }
+.bb-match-history-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
+.bb-match-history-row .bb-match-meta { min-width: 0; flex: 1 1 220px; font-size: .83rem; }
+.bb-match-history-row .bb-match-meta strong { color: var(--ink); }
+.bb-match-history-row .bb-match-meta small { display: block; color: var(--muted); margin-top: 2px; }
+@media (max-width: 980px) {
+  .bb-match-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .bb-match-filter-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .bb-match-picker-list { grid-template-columns: 1fr; }
+}
+@media (max-width: 620px) {
+  .bb-match-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .bb-match-filters input, .bb-match-filters select { width: 100%; }
+}
+</style>
+
 </head>
 <body class="bn protect-page">
   <header class="topbar">
@@ -6490,6 +6549,7 @@ body.dashboard-mode.sa-workspace-active .btn-soft,
             </div>
             <div id="franchisePanel" class="hidden"></div>
             <div id="crossBranchPanel" class="hidden"></div>
+            <div id="matchTrackingPanel" class="hidden"></div>
             <div id="dashboardTablePanel">
             <div class="dashboard-filter hidden" id="dashboardFilter">
               <small id="dashboardSearchCount">0 client</small>
@@ -7007,6 +7067,7 @@ body.dashboard-mode.sa-workspace-active .btn-soft,
       <div class="modal-body">
         <form id="meetingForm" class="form-grid" style="grid-template-columns:repeat(2,minmax(0,1fr))">
           <input type="hidden" name="meetingId">
+          <input type="hidden" name="matchId">
           <datalist id="meetingProfileOptions"></datalist>
           <div class="field">
             <label>Male Profile ID</label>
@@ -7279,9 +7340,111 @@ body.dashboard-mode.sa-workspace-active .btn-soft,
     </div>
   </div>
 
+
+  <div class="modal" id="matchSendModal" aria-hidden="true">
+    <div class="modal-card" style="width:min(920px,96vw)">
+      <div class="modal-head">
+        <h3>সম্বন্ধ / Match Proposals পাঠান</h3>
+        <button class="btn btn-icon btn-soft" type="button" data-close-modal>×</button>
+      </div>
+      <div class="modal-body">
+        <form id="matchSendForm">
+          <div class="field" style="margin-bottom:10px">
+            <label for="matchSendClientSelect">মূল ক্লায়েন্ট (যার পরিবারকে প্রোফাইল পাঠানো হবে)</label>
+            <select id="matchSendClientSelect" name="clientProfileId" required></select>
+          </div>
+          <div class="bb-match-client-banner" id="matchSendClientBanner"></div>
+
+          <div class="bb-match-filter-grid">
+            <input type="search" id="matchPickSearch" placeholder="নাম / ID / পেশা খুঁজুন">
+            <input type="number" id="matchPickAgeMin" min="18" max="80" placeholder="বয়স থেকে">
+            <input type="number" id="matchPickAgeMax" min="18" max="80" placeholder="বয়স পর্যন্ত">
+            <input type="text" id="matchPickDistrict" placeholder="জেলা">
+            <select id="matchPickHideSent">
+              <option value="hide">Already Sent লুকাও</option>
+              <option value="show">সব দেখাও</option>
+            </select>
+          </div>
+
+          <div id="matchCandidateList" class="bb-match-picker-list"></div>
+
+          <div class="form-grid" style="grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:10px">
+            <div class="field">
+              <label>Cross-Branch Verified Profile IDs (ঐচ্ছিক)</label>
+              <input name="crossBranchIds" id="matchCrossBranchIds" placeholder="যেমন: BB-P-205, BB-P-309">
+            </div>
+            <div class="field">
+              <label>Batch Label</label>
+              <input name="batchLabel" id="matchBatchLabel" placeholder="যেমন: Batch-1">
+            </div>
+            <div class="field">
+              <label>Sent Date</label>
+              <input name="sentDate" id="matchSentDate" type="date" required>
+            </div>
+            <div class="field full">
+              <label>প্রাথমিক নোট (ঐচ্ছিক)</label>
+              <input name="clientFeedback" id="matchInitialNote" placeholder="যেমন: WhatsApp-এ ১০টি প্রোফাইল পাঠানো হয়েছে">
+            </div>
+          </div>
+
+          <div class="bb-match-send-bar">
+            <strong id="matchSelectedCount">নির্বাচিত: 0 টি প্রোফাইল</strong>
+            <div class="row-actions">
+              <button class="btn btn-soft" type="button" data-close-modal>বন্ধ করুন</button>
+              <button class="btn btn-primary" type="submit" id="matchSendSubmitBtn">Save &amp; Mark as Sent</button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="matchUpdateModal" aria-hidden="true">
+    <div class="modal-card message-card">
+      <div class="modal-head">
+        <h3>Match Status &amp; Feedback আপডেট</h3>
+        <button class="btn btn-icon btn-soft" type="button" data-close-modal>×</button>
+      </div>
+      <div class="modal-body">
+        <form id="matchUpdateForm" class="form-grid" style="grid-template-columns:1fr">
+          <input type="hidden" name="matchId">
+          <p class="note" id="matchUpdateSummary"></p>
+          <div class="field">
+            <label>বর্তমান ধাপ (Stage)</label>
+            <select name="stage" required>
+              <option value="sent">Sent (পাঠানো হয়েছে)</option>
+              <option value="selected">Selected (পরিবারের পছন্দ)</option>
+              <option value="meeting_scheduled">Meeting Scheduled (মিটিং ঠিক)</option>
+              <option value="meeting_done">Meeting Done (দেখাশোনা সম্পন্ন)</option>
+              <option value="married">Married (বিবাহ সম্পন্ন)</option>
+              <option value="rejected">Rejected (বাতিল / পছন্দ হয়নি)</option>
+              <option value="closed">Closed (বন্ধ)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>দেখার ক্রম (Priority Order: 1, 2, 3...)</label>
+            <input name="priorityOrder" type="number" min="1" max="99" placeholder="যেমন: 1">
+          </div>
+          <div class="field">
+            <label>পরিবারের মন্তব্য (Client Feedback)</label>
+            <textarea name="clientFeedback" rows="3" placeholder="পরিবারের মতামত বা পরবর্তী সিদ্ধান্ত লিখুন"></textarea>
+          </div>
+          <div class="field">
+            <label>দেখাশোনার ফলাফল (Meeting Outcome)</label>
+            <input name="meetingOutcome" placeholder="যেমন: Both Interested / Need More Time / Not Matched">
+          </div>
+          <div class="form-actions">
+            <button class="btn btn-soft" type="button" data-close-modal>বন্ধ করুন</button>
+            <button class="btn btn-primary" type="submit">Save Update</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
   <div class="toast" id="toast"></div>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-  <script src="index.js?v=20261222-v10-audit-fixes"></script>
+  <script src="index.js?v=20261222-v11-match-proposals"></script>
 
 </body>
 </html>

@@ -70,6 +70,7 @@ const AGENT_PAYOUT_SHEET = 'AgentPayouts';
 const STORY_SHEET = 'Stories';
 const COMMON_EXPENSE_SHEET = 'CommonExpenses';
 const MEETING_SHEET = 'Meetings';
+const MATCH_PROPOSAL_SHEET = 'MatchProposals';
 const BRANCH_SHEET = 'Branches';
 const USER_SHEET = 'Users';
 const ACCESS_REQUEST_SHEET = 'ProfileAccessRequests';
@@ -136,6 +137,15 @@ const MEETING_HEADERS = [
   'maleFamilyOpinion', 'femaleFamilyOpinion', 'nextActionDate', 'adminRemarks', 'recordScanUrl', 'recordScanUploadedAt', 'recordScanUploadedBy',
   'createdByRole', 'createdByName', 'updatedAt', 'updatedBy'
 ];
+const MATCH_PROPOSAL_HEADERS = [
+  'matchId', 'timestamp', 'clientBranchId', 'suggestedBranchId', 'isCrossBranch',
+  'clientProfileId', 'clientName', 'clientGender',
+  'suggestedProfileId', 'suggestedName', 'suggestedGender',
+  'batchLabel', 'sentDate', 'stage', 'priorityOrder',
+  'clientFeedback', 'meetingId', 'meetingOutcome',
+  'createdByUserId', 'createdByName', 'updatedAt', 'updatedBy'
+];
+const MATCH_PROPOSAL_STAGES_ = ['sent', 'selected', 'meeting_scheduled', 'meeting_done', 'married', 'rejected', 'closed'];
 
 function dashboard_(data) {
   const session = requireSession_(data.token);
@@ -220,6 +230,7 @@ function saveMeeting_(data) {
   } else {
     appendObject_(sheet, MEETING_HEADERS, meeting);
   }
+  syncMatchProposalFromMeeting_(meeting, session, data.matchId || '');
   return json_({ ok: true, meeting: meeting });
 }
 
@@ -827,13 +838,14 @@ function setupSheets_() {
     [PROFILE_SHEET, PROFILE_HEADERS], [AGENT_SHEET, AGENT_HEADERS],
     [SESSION_SHEET, SESSION_HEADERS], [PAYMENT_SHEET, PAYMENT_HEADERS],
     [AGENT_PAYOUT_SHEET, AGENT_PAYOUT_HEADERS], [STORY_SHEET, STORY_HEADERS],
-    [COMMON_EXPENSE_SHEET, COMMON_EXPENSE_HEADERS], [MEETING_SHEET, MEETING_HEADERS]
+    [COMMON_EXPENSE_SHEET, COMMON_EXPENSE_HEADERS], [MEETING_SHEET, MEETING_HEADERS],
+    [MATCH_PROPOSAL_SHEET, MATCH_PROPOSAL_HEADERS]
   ].forEach(([name, headers]) => getHeaders_(getSheet_(name, headers), headers));
 }
 
 function setupSheets() {
   setupSheets_();
-  return 'Profiles, Agents, Sessions, Payments, AgentPayouts, Stories, CommonExpenses, Meetings tabs are ready.';
+  return 'Profiles, Agents, Sessions, Payments, AgentPayouts, Stories, CommonExpenses, Meetings, MatchProposals tabs are ready.';
 }
 
 function readSheet_(name, headers) {
@@ -882,6 +894,9 @@ function isMeaningfulRow_(sheetName, item) {
   }
   if (sheetName === MEETING_SHEET) {
     return Boolean(String(item.meetingId || '').trim() || String(item.maleProfileId || '').trim() || String(item.femaleProfileId || '').trim());
+  }
+  if (sheetName === MATCH_PROPOSAL_SHEET) {
+    return Boolean(String(item.matchId || '').trim() || String(item.clientProfileId || '').trim() || String(item.suggestedProfileId || '').trim());
   }
   return Object.keys(item).some(key => String(item[key] || '').trim() !== '');
 }
@@ -1230,7 +1245,7 @@ function previewFranchiseMigration() {
   const expected = {
     Profiles:PROFILE_HEADERS, Agents:AGENT_HEADERS, Sessions:SESSION_HEADERS,
     Payments:PAYMENT_HEADERS, AgentPayouts:AGENT_PAYOUT_HEADERS, Stories:STORY_HEADERS,
-    CommonExpenses:COMMON_EXPENSE_HEADERS, Meetings:MEETING_HEADERS
+    CommonExpenses:COMMON_EXPENSE_HEADERS, Meetings:MEETING_HEADERS, MatchProposals:MATCH_PROPOSAL_HEADERS
   };
   Object.keys(expected).forEach(name => {
     const sh=ss.getSheetByName(name);
@@ -1359,6 +1374,10 @@ function doPost(e) {
     if(action==='getApprovedContact') return getApprovedContact_(data);
     if(action==='getPrivateFile') return getPrivateFile_(data);
     if(action==='listAccessRequests') return listAccessRequests_(data);
+    if(action==='sendMatchProposals') return sendMatchProposals_(data);
+    if(action==='updateMatchProposal') return updateMatchProposal_(data);
+    if(action==='deleteMatchProposal') return deleteMatchProposal_(data);
+    if(action==='listMatchProposals') return listMatchProposals_(data);
     if(action==='recordFranchisePayment') return recordFranchisePayment_(data);
     if(action==='recordFranchiseLedgerPayment') return recordFranchiseLedgerPayment_(data);
     if(action==='recordBfxPayment') return recordBfxPayment_(data);
@@ -1503,23 +1522,26 @@ function requireSession_(token) {
 }
 
 function franchiseDashboard_(data) {
-  const s=requireSession_(data.token); let profiles=readSheet_(PROFILE_SHEET,PROFILE_HEADERS), agents=readSheet_(AGENT_SHEET,AGENT_HEADERS), payments=readSheet_(PAYMENT_SHEET,PAYMENT_HEADERS), payouts=readSheet_(AGENT_PAYOUT_SHEET,AGENT_PAYOUT_HEADERS), expenses=readSheet_(COMMON_EXPENSE_SHEET,COMMON_EXPENSE_HEADERS), meetings=readSheet_(MEETING_SHEET,MEETING_HEADERS), stories=readSheet_(STORY_SHEET,STORY_HEADERS);
+  const s=requireSession_(data.token); let profiles=readSheet_(PROFILE_SHEET,PROFILE_HEADERS), agents=readSheet_(AGENT_SHEET,AGENT_HEADERS), payments=readSheet_(PAYMENT_SHEET,PAYMENT_HEADERS), payouts=readSheet_(AGENT_PAYOUT_SHEET,AGENT_PAYOUT_HEADERS), expenses=readSheet_(COMMON_EXPENSE_SHEET,COMMON_EXPENSE_HEADERS), meetings=readSheet_(MEETING_SHEET,MEETING_HEADERS), stories=readSheet_(STORY_SHEET,STORY_HEADERS), matchProposals=readSheet_(MATCH_PROPOSAL_SHEET,MATCH_PROPOSAL_HEADERS);
   if(s.accountRole==='super_admin' && !['head_office','super_admin'].includes(s.workspace)) throw new Error('Please choose a workspace first.');
+  const branchDirectory=readSheet_(BRANCH_SHEET,BRANCH_HEADERS); const branchMap={}; branchDirectory.forEach(b=>branchMap[b.branchId]=b);
   if(s.accountRole==='super_admin' && s.workspace==='super_admin') {
-    profiles=[]; agents=[]; payments=[]; payouts=[]; expenses=[]; meetings=[]; stories=[];
+    profiles=[]; agents=[]; payments=[]; payouts=[]; expenses=[]; meetings=[]; stories=[]; matchProposals=[];
   } else {
     const activeBranchId=s.accountRole==='super_admin'?'BB-HO-001':s.branchId;
     profiles=profiles.filter(p=>p.branchId===activeBranchId && (s.accountRole!=='agent'||p.agentId===s.agentId));
     const ids=new Set(profiles.map(p=>p.id)); payments=payments.filter(p=>ids.has(p.profileId));
-    agents=agents.filter(a=>a.branchId===(s.accountRole==='super_admin'?'BB-HO-001':s.branchId) && (s.accountRole!=='agent'||a.id===s.agentId));
-    payouts=payouts.filter(p=>p.branchId===(s.accountRole==='super_admin'?'BB-HO-001':s.branchId) && (s.accountRole!=='agent'||p.agentId===s.agentId));
-    expenses=expenses.filter(x=>x.branchId===(s.accountRole==='super_admin'?'BB-HO-001':s.branchId)); meetings=meetings.filter(x=>x.branchId===(s.accountRole==='super_admin'?'BB-HO-001':s.branchId)); stories=stories.filter(x=>x.branchId===(s.accountRole==='super_admin'?'BB-HO-001':s.branchId));
+    agents=agents.filter(a=>a.branchId===activeBranchId && (s.accountRole!=='agent'||a.id===s.agentId));
+    payouts=payouts.filter(p=>p.branchId===activeBranchId && (s.accountRole!=='agent'||p.agentId===s.agentId));
+    expenses=expenses.filter(x=>x.branchId===activeBranchId);
+    meetings=meetings.filter(x=>x.branchId===activeBranchId || ids.has(x.maleProfileId) || ids.has(x.femaleProfileId));
+    stories=stories.filter(x=>x.branchId===activeBranchId);
+    matchProposals=matchProposals.filter(m=>m.clientBranchId===activeBranchId || m.suggestedBranchId===activeBranchId).map(m=>decorateMatchProposal_(m,branchMap));
   }
-  if(s.accountRole==='staff'||s.accountRole==='agent') { expenses=[]; meetings=[]; stories=[]; }
+  if(s.accountRole==='staff'||s.accountRole==='agent') { expenses=[]; meetings=[]; stories=[]; matchProposals=[]; }
   if(s.accountRole==='staff') agents=[];
-  const branchDirectory=readSheet_(BRANCH_SHEET,BRANCH_HEADERS); const branchMap={}; branchDirectory.forEach(b=>branchMap[b.branchId]=b);
   profiles=profiles.map(p=>Object.assign({},p,{branchName:(branchMap[p.branchId]||{}).branchName||'Bibah Bandhan Head Office',branchPhone:(branchMap[p.branchId]||{}).phone||(p.branchId==='BB-HO-001'?'9475272791':''),branchAddress:(branchMap[p.branchId]||{}).address||(p.branchId==='BB-HO-001'?'তপন, দক্ষিণ দিনাজপুর, পশ্চিমবঙ্গ - ৭৩৩১২৭':'')}));
-  const allSettlements=readSheet_(MARRIAGE_SETTLEMENT_SHEET,MARRIAGE_SETTLEMENT_HEADERS); const myBranch=readSheet_(BRANCH_SHEET,BRANCH_HEADERS).find(b=>b.branchId===s.branchId)||null; return json_({ok:true,profiles:profiles,agents:agents.map(a=>safeAgent_(a,false)),payments:payments,agentPayouts:payouts,commonExpenses:expenses,meetings:meetings,stories:stories,currentAgent:s.agentId&&agents.find(a=>a.id===s.agentId)?safeAgent_(agents.find(a=>a.id===s.agentId),false):null,branches:s.accountRole==='super_admin'&&s.workspace==='super_admin'?readSheet_(BRANCH_SHEET,BRANCH_HEADERS):[],users:s.accountRole==='super_admin'&&s.workspace==='super_admin'?[]:(s.accountRole==='super_admin'||s.accountRole==='branch_manager'?readSheet_(USER_SHEET,USER_HEADERS).filter(u=>u.branchId===(s.accountRole==='super_admin'?'BB-HO-001':s.branchId)).map(u=>safeUser_(u,branchMap)):[]),branchInfo:['super_admin','branch_manager'].includes(s.accountRole)&&s.workspace!=='super_admin'?myBranch:null,bfxSettlements:s.accountRole==='super_admin'&&s.workspace==='super_admin'?[]:(['super_admin','branch_manager'].includes(s.accountRole)?allSettlements.filter(x=>x.branchId===(s.accountRole==='super_admin'?'BB-HO-001':s.branchId)):[]),accountRole:s.accountRole,branchId:s.branchId});
+  const allSettlements=readSheet_(MARRIAGE_SETTLEMENT_SHEET,MARRIAGE_SETTLEMENT_HEADERS); const myBranch=branchDirectory.find(b=>b.branchId===s.branchId)||null; return json_({ok:true,profiles:profiles,agents:agents.map(a=>safeAgent_(a,false)),payments:payments,agentPayouts:payouts,commonExpenses:expenses,meetings:meetings,stories:stories,matchProposals:matchProposals,currentAgent:s.agentId&&agents.find(a=>a.id===s.agentId)?safeAgent_(agents.find(a=>a.id===s.agentId),false):null,branches:s.accountRole==='super_admin'&&s.workspace==='super_admin'?branchDirectory:[],users:s.accountRole==='super_admin'&&s.workspace==='super_admin'?[]:(s.accountRole==='super_admin'||s.accountRole==='branch_manager'?readSheet_(USER_SHEET,USER_HEADERS).filter(u=>u.branchId===(s.accountRole==='super_admin'?'BB-HO-001':s.branchId)).map(u=>safeUser_(u,branchMap)):[]),branchInfo:['super_admin','branch_manager'].includes(s.accountRole)&&s.workspace!=='super_admin'?myBranch:null,bfxSettlements:s.accountRole==='super_admin'&&s.workspace==='super_admin'?[]:(['super_admin','branch_manager'].includes(s.accountRole)?allSettlements.filter(x=>x.branchId===(s.accountRole==='super_admin'?'BB-HO-001':s.branchId)):[]),accountRole:s.accountRole,branchId:s.branchId});
 }
 
 function franchiseCreateProfile_(data) {
@@ -1540,16 +1562,23 @@ function enforceActionScope_(s,action,d) {
   if(role==='agent' && !agentActions.includes(action)) throw new Error('Your Agent role does not have permission for this action.');
   if(role==='branch_manager' && !managerActions.includes(action)) throw new Error('Branch Manager permission required.');
   if(role==='branch_manager'||role==='staff'||role==='agent') {
-    const profileIds=[]; if(['editProfile','setProfileStatus','saveProfileNote','saveServiceAgreement','uploadAgreementScan','uploadOtherDocument','completeMarriage','deleteProfile'].includes(action)&&d.id) profileIds.push(d.id); if(['savePayment'].includes(action)&&d.profileId) profileIds.push(d.profileId); if(action==='saveMeeting') profileIds.push(d.maleProfileId,d.femaleProfileId);
+    const profileIds=[]; if(['editProfile','setProfileStatus','saveProfileNote','saveServiceAgreement','uploadAgreementScan','uploadOtherDocument','completeMarriage','deleteProfile'].includes(action)&&d.id) profileIds.push(d.id); if(['savePayment'].includes(action)&&d.profileId) profileIds.push(d.profileId);
     const profs=readSheet_(PROFILE_SHEET,PROFILE_HEADERS);
     profileIds.forEach(id=>{const p=profs.find(x=>x.id===id); if(!p||p.branchId!==s.branchId) throw new Error('This profile belongs to another branch or does not exist.'); if(role==='agent'&&p.agentId!==s.agentId) throw new Error('Agent can access only assigned profiles.');});
+    if(action==='saveMeeting') {
+      const mp=profs.find(x=>x.id===d.maleProfileId), fp=profs.find(x=>x.id===d.femaleProfileId);
+      if(!mp||!fp) throw new Error('Both male and female profiles must exist.');
+      const ownsMale=mp.branchId===s.branchId, ownsFemale=fp.branchId===s.branchId;
+      if(!ownsMale&&!ownsFemale) throw new Error('At least one profile in the meeting must belong to your branch.');
+      if(mp.branchId!==fp.branchId && !hasCrossBranchApproval_(mp,fp)) throw new Error('Cross-branch meeting requires an approved branch request and client consent first.');
+    }
     const agentTargetId=(['approveAgent','deleteAgent','resetAgentPassword','saveAgent','uploadAgentAgreementScan'].includes(action)?d.id:d.agentId); if(agentTargetId && role==='branch_manager') {const a=readSheet_(AGENT_SHEET,AGENT_HEADERS).find(x=>x.id===agentTargetId); if(!a||a.branchId!==s.branchId) throw new Error('Agent belongs to another branch.');}
     if(action==='saveAgentPayout' && d.agentId && role==='branch_manager') { const a=readSheet_(AGENT_SHEET,AGENT_HEADERS).find(x=>x.id===d.agentId); if(!a||a.branchId!==s.branchId) throw new Error('Agent belongs to another branch.'); }
     if(action==='createProfile') d.branchId=s.branchId;
   }
   if(role==='branch_manager') {
     if(['saveStory','deleteStory'].includes(action) && d.id) { const st=readSheet_(STORY_SHEET,STORY_HEADERS).find(x=>x.id===d.id); if(st&&st.branchId!==s.branchId) throw new Error('Story belongs to another branch.'); }
-    if(['saveMeeting','deleteMeeting'].includes(action) && d.meetingId) { const mt=readSheet_(MEETING_SHEET,MEETING_HEADERS).find(x=>x.meetingId===d.meetingId); if(mt&&mt.branchId!==s.branchId) throw new Error('Meeting belongs to another branch.'); }
+    if(['saveMeeting','deleteMeeting'].includes(action) && d.meetingId) { const mt=readSheet_(MEETING_SHEET,MEETING_HEADERS).find(x=>x.meetingId===d.meetingId); if(mt&&mt.branchId!==s.branchId) { const allP=readSheet_(PROFILE_SHEET,PROFILE_HEADERS), mp=allP.find(x=>x.id===mt.maleProfileId), fp=allP.find(x=>x.id===mt.femaleProfileId); if((!mp||mp.branchId!==s.branchId)&&(!fp||fp.branchId!==s.branchId)) throw new Error('Meeting belongs to another branch.'); } }
     d.branchId=s.branchId; d.recordedByUserId=s.userId; d.createdByUserId=s.userId;
   }
 }
@@ -1711,6 +1740,7 @@ function franchiseCompleteMarriage_(d,s) {
     const result=completeMarriage_(d),cfg=getFranchiseSettings_(),owner=single.branchId||'BB-HO-001',isHeadOffice=owner==='BB-HO-001',agreementAmount=Math.max(0,Number(single.agreementAmount||single.marriageFee||0)),commission=Math.round(agreementAmount*cfg.marriageFixPercent/100),marriageId='MAR-SINGLE-'+single.id+'-'+String(d.marriageDate||'').replace(/[^0-9]/g,'');
     const sh=getSheet_(MARRIAGE_SETTLEMENT_SHEET,MARRIAGE_SETTLEMENT_HEADERS),exists=readSheet_(MARRIAGE_SETTLEMENT_SHEET,MARRIAGE_SETTLEMENT_HEADERS).some(x=>x.marriageId===marriageId&&x.profileId===single.id);
     if(!exists)appendObject_(sh,MARRIAGE_SETTLEMENT_HEADERS,{settlementId:'BFX-'+marriageId,timestamp:new Date(),marriageId:marriageId,profileId:single.id,side:isFemaleProfile_(single)?'bride':'groom',branchId:owner,bfxAmount:isHeadOffice?0:commission,status:isHeadOffice||commission<=0?'not_applicable':'pending',paidAmount:0,balance:isHeadOffice?0:commission,agreementAmount:agreementAmount,commissionRate:cfg.marriageFixPercent});
+    syncMatchProposalsOnMarriage_(single.id, '', s);
     return result;
   }
   if(partnerId===String(d.id)) throw new Error('A profile cannot be matched with itself.');
@@ -1728,6 +1758,7 @@ function franchiseCompleteMarriage_(d,s) {
   [a,b].forEach(p=>{const partner=p.id===a.id?b:a;const pf=findById_(profileSheet,p.id);setCellByHeader_(profileSheet,pf.row,PROFILE_HEADERS,'marriageStatus','completed');setCellByHeader_(profileSheet,pf.row,PROFILE_HEADERS,'marriageDate',d.marriageDate||new Date());setCellByHeader_(profileSheet,pf.row,PROFILE_HEADERS,'marriedWithProfileId',partner.id);setCellByHeader_(profileSheet,pf.row,PROFILE_HEADERS,'marriedWithName',partner.fullName||'');});
   const sh=getSheet_(MARRIAGE_SETTLEMENT_SHEET,MARRIAGE_SETTLEMENT_HEADERS), existing=readSheet_(MARRIAGE_SETTLEMENT_SHEET,MARRIAGE_SETTLEMENT_HEADERS).filter(x=>x.marriageId===marriageId);
   const cfg=getFranchiseSettings_(); [ {p:a,side:isFemaleProfile_(a)?'bride':'groom'},{p:b,side:isFemaleProfile_(b)?'bride':'groom'} ].forEach(x=>{if(existing.some(e=>e.profileId===x.p.id))return;const owner=x.p.branchId||'BB-HO-001',isHeadOffice=owner==='BB-HO-001',agreementAmount=Math.max(0,Number(x.p.agreementAmount||x.p.marriageFee||0)),commission=Math.round(agreementAmount*cfg.marriageFixPercent/100);appendObject_(sh,MARRIAGE_SETTLEMENT_HEADERS,{settlementId:'BFX-'+marriageId+'-'+x.p.id,marriageId:marriageId,timestamp:new Date(),profileId:x.p.id,side:x.side,branchId:owner,bfxAmount:isHeadOffice?0:commission,status:isHeadOffice?'not_applicable':(commission>0?'pending':'not_applicable'),paidAmount:0,balance:isHeadOffice?0:commission,agreementAmount:agreementAmount,commissionRate:cfg.marriageFixPercent});});
+  syncMatchProposalsOnMarriage_(a.id, b.id, s);
   logActivity_({userId:s.userId,role:s.accountRole,branchId:s.branchId,action:'MARRIAGE_COMPLETE',entityType:'Marriage',entityId:marriageId}); notifyTelegram_('Marriage completed\nMarriage ID: '+marriageId+'\nProfiles: '+a.id+' + '+b.id+'\nBFX settlement records created.');
   return json_({ok:true,marriageId:marriageId,bfxCreated:existing.length===0});
 }
@@ -1860,7 +1891,7 @@ function getPrivateFile_(d) {
 function uploadMeetingRecordScan_(d,s) { if(!['super_admin','branch_manager'].includes(s.accountRole)) throw new Error('Manager permission required.'); const sh=getSheet_(MEETING_SHEET,MEETING_HEADERS), f=findByKey_(sh,'meetingId',d.meetingId); if(s.accountRole==='branch_manager'&&f.item.branchId!==s.branchId) throw new Error('Meeting belongs to another branch.'); const url=saveProfileFile_(d.file,d.meetingId,d.fileName||'Meeting Record','meeting-record'); setCellByHeader_(sh,f.row,MEETING_HEADERS,'recordScanUrl',url); setCellByHeader_(sh,f.row,MEETING_HEADERS,'recordScanUploadedAt',new Date()); setCellByHeader_(sh,f.row,MEETING_HEADERS,'recordScanUploadedBy',s.userId); return json_({ok:true,url:url}); }
 
 
-function deleteMeeting_(d) { const s=requireSession_(d.token); if(!['super_admin','branch_manager'].includes(s.accountRole)) throw new Error('Manager permission required.'); const sh=getSheet_(MEETING_SHEET,MEETING_HEADERS),f=findByKey_(sh,'meetingId',d.meetingId); if(s.accountRole==='branch_manager'&&f.item.branchId!==s.branchId) throw new Error('Meeting belongs to another branch.'); setCellByHeader_(sh,f.row,MEETING_HEADERS,'status','Cancelled'); setCellByHeader_(sh,f.row,MEETING_HEADERS,'updatedAt',new Date()); setCellByHeader_(sh,f.row,MEETING_HEADERS,'updatedBy',s.userId); return json_({ok:true,message:'Meeting cancelled; record retained.'}); }
+function deleteMeeting_(d) { const s=requireSession_(d.token); if(!['super_admin','branch_manager'].includes(s.accountRole)) throw new Error('Manager permission required.'); const sh=getSheet_(MEETING_SHEET,MEETING_HEADERS),f=findByKey_(sh,'meetingId',d.meetingId); if(s.accountRole==='branch_manager'&&f.item.branchId!==s.branchId) { const allP=readSheet_(PROFILE_SHEET,PROFILE_HEADERS), mp=allP.find(x=>x.id===f.item.maleProfileId), fp=allP.find(x=>x.id===f.item.femaleProfileId); if((!mp||mp.branchId!==s.branchId)&&(!fp||fp.branchId!==s.branchId)) throw new Error('Meeting belongs to another branch.'); } setCellByHeader_(sh,f.row,MEETING_HEADERS,'status','Cancelled'); setCellByHeader_(sh,f.row,MEETING_HEADERS,'updatedAt',new Date()); setCellByHeader_(sh,f.row,MEETING_HEADERS,'updatedBy',s.userId); syncMatchProposalFromMeeting_(Object.assign({},f.item,{status:'Cancelled'}),s,''); return json_({ok:true,message:'Meeting cancelled; record retained.'}); }
 function deleteStory_(d) { const s=requireSession_(d.token); if(!['super_admin','branch_manager'].includes(s.accountRole)) throw new Error('Manager permission required.'); const sh=getSheet_(STORY_SHEET,STORY_HEADERS),f=findById_(sh,d.id); if(s.accountRole==='branch_manager'&&f.item.branchId!==s.branchId) throw new Error('Story belongs to another branch.'); setCellByHeader_(sh,f.row,STORY_HEADERS,'status','archived'); return json_({ok:true,message:'Story archived; record retained.'}); }
 
 function canAgentManageProfile_(session, profile) {
@@ -2074,3 +2105,373 @@ function generateMonthlyRentLedger() {
   setupSheets_();const period=Utilities.formatDate(new Date(),Session.getScriptTimeZone(),'yyyy-MM');return 'Monthly branch fee generation completed for '+period+'. New entries: '+generateMonthlyBranchFeesForPeriod_(period,'SYSTEM');
 }
 
+
+/* =====================================================================
+   BIBAH BANDHAN — MATCH PROPOSALS & PIPELINE TRACKING MODULE
+   Managers (Head Office / Branch Manager) & Super Admin oversight only.
+   ===================================================================== */
+
+function isFemaleProfile_(profile) {
+  return /female|bride|মেয়ে|মেয়ে|পাত্রী|কনে/i.test(String((profile && (profile.gender || profile.profileFor)) || ''));
+}
+
+function hasCrossBranchApproval_(a, b) {
+  if (!a || !b) return false;
+  if (String(a.branchId || '') === String(b.branchId || '')) return true;
+  const branchApproved = readSheet_(BRANCH_REQUEST_SHEET, BRANCH_REQUEST_HEADERS).some(r =>
+    ['accepted', 'connected'].includes(String(r.status || '').toLowerCase()) &&
+    String(r.clientConsent || '').toLowerCase() === 'approved' &&
+    (
+      (r.profileId === b.id && r.profileBranchId === b.branchId && r.requestingBranchId === a.branchId) ||
+      (r.profileId === a.id && r.profileBranchId === a.branchId && r.requestingBranchId === b.branchId)
+    )
+  );
+  if (branchApproved) return true;
+  return readSheet_(ACCESS_REQUEST_SHEET, ACCESS_REQUEST_HEADERS).some(r =>
+    r.status === 'approved' && r.clientConsent === 'approved' &&
+    (
+      (r.profileId === b.id && r.profileBranchId === b.branchId && r.requestingBranchId === a.branchId) ||
+      (r.profileId === a.id && r.profileBranchId === a.branchId && r.requestingBranchId === b.branchId)
+    )
+  );
+}
+
+function requireMatchManager_(token) {
+  const s = requireSession_(token);
+  if (!['super_admin', 'branch_manager'].includes(s.accountRole)) {
+    throw new Error('শুধুমাত্র Branch Manager এবং Super Admin ম্যাচিং পরিচালনা করতে পারবেন।');
+  }
+  if (s.accountRole === 'super_admin' && !['head_office', 'super_admin'].includes(s.workspace)) {
+    throw new Error('Choose a workspace first.');
+  }
+  return s;
+}
+
+function activeMatchBranchId_(s) {
+  if (s.accountRole === 'super_admin' && s.workspace === 'super_admin') return '';
+  return s.accountRole === 'super_admin' ? 'BB-HO-001' : (s.branchId || 'BB-HO-001');
+}
+
+function decorateMatchProposal_(row, branchMap) {
+  const cb = (branchMap && branchMap[row.clientBranchId]) || {};
+  const sb = (branchMap && branchMap[row.suggestedBranchId]) || {};
+  return Object.assign({}, row, {
+    clientBranchName: cb.branchName || (row.clientBranchId === 'BB-HO-001' ? 'Bibah Bandhan Head Office' : row.clientBranchId || ''),
+    suggestedBranchName: sb.branchName || (row.suggestedBranchId === 'BB-HO-001' ? 'Bibah Bandhan Head Office' : row.suggestedBranchId || '')
+  });
+}
+
+function sendMatchProposals_(d) {
+  const s = requireMatchManager_(d.token);
+  const activeBranch = activeMatchBranchId_(s);
+  const clientProfileId = String(d.clientProfileId || '').trim();
+  if (!clientProfileId) throw new Error('মূল ক্লায়েন্টের Profile ID নির্বাচন করুন।');
+
+  let rawIds = d.suggestedProfileIds;
+  if (typeof rawIds === 'string') {
+    rawIds = rawIds.split(/[\s,;]+/).map(x => x.trim()).filter(Boolean);
+  }
+  if (!Array.isArray(rawIds) || !rawIds.length) {
+    throw new Error('কমপক্ষে একটি প্রস্তাবিত প্রোফাইল নির্বাচন করুন।');
+  }
+  const uniqueSuggestedIds = [];
+  rawIds.forEach(id => {
+    const clean = String(id || '').trim();
+    if (clean && uniqueSuggestedIds.indexOf(clean) === -1) uniqueSuggestedIds.push(clean);
+  });
+
+  const profiles = readSheet_(PROFILE_SHEET, PROFILE_HEADERS);
+  const branches = readSheet_(BRANCH_SHEET, BRANCH_HEADERS);
+  const branchMap = {};
+  branches.forEach(b => branchMap[b.branchId] = b);
+
+  const client = profiles.find(p => String(p.id) === clientProfileId);
+  if (!client) throw new Error('মূল ক্লায়েন্ট প্রোফাইল পাওয়া যায়নি।');
+  if (activeBranch && client.branchId !== activeBranch) {
+    throw new Error('আপনি শুধুমাত্র আপনার নিজের শাখার ক্লায়েন্টের জন্য প্রোফাইল পাঠাতে পারবেন।');
+  }
+  if (String(client.status || '').toLowerCase() === 'archived') throw new Error('Archived প্রোফাইলে ম্যাচ পাঠানো যাবে না।');
+  if (String(client.marriageStatus || '').toLowerCase() === 'completed') throw new Error('এই ক্লায়েন্টের বিবাহ ইতিমধ্যে সম্পন্ন হয়েছে।');
+
+  const existingRows = readSheet_(MATCH_PROPOSAL_SHEET, MATCH_PROPOSAL_HEADERS);
+  const sheet = getSheet_(MATCH_PROPOSAL_SHEET, MATCH_PROPOSAL_HEADERS);
+  const today = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
+  const sentDate = String(d.sentDate || today).trim();
+  const batchLabel = String(d.batchLabel || ('Batch ' + sentDate)).trim();
+  const initialNote = String(d.clientFeedback || d.note || '').trim();
+
+  const created = [];
+  const skipped = [];
+
+  uniqueSuggestedIds.forEach(sid => {
+    if (sid === client.id) {
+      skipped.push({ id: sid, reason: 'Self profile' });
+      return;
+    }
+    const target = profiles.find(p => String(p.id) === sid);
+    if (!target) {
+      skipped.push({ id: sid, reason: 'Not found' });
+      return;
+    }
+    if (String(target.status || '').toLowerCase() === 'archived' || String(target.marriageStatus || '').toLowerCase() === 'completed') {
+      skipped.push({ id: sid, reason: 'Inactive or already married' });
+      return;
+    }
+    const isCross = String(target.branchId || 'BB-HO-001') !== String(client.branchId || 'BB-HO-001');
+    if (isCross) {
+      const targetBranch = branchMap[target.branchId];
+      if (String(target.status || '').toLowerCase() !== 'verified' || !targetBranch || targetBranch.status !== 'active') {
+        skipped.push({ id: sid, reason: 'Cross-branch profile must be verified in an active branch' });
+        return;
+      }
+    }
+    const duplicate = existingRows.find(r =>
+      String(r.clientProfileId) === String(client.id) &&
+      String(r.suggestedProfileId) === String(target.id)
+    );
+    if (duplicate) {
+      skipped.push({ id: sid, reason: 'Already sent (' + (duplicate.stage || 'sent') + ')' });
+      return;
+    }
+
+    const safeTargetName = isCross && !hasCrossBranchApproval_(client, target)
+      ? (publicProfile_(target, branchMap[target.branchId] || {}).fullName || target.id)
+      : (target.fullName || target.id);
+
+    const row = {
+      matchId: 'MCH-' + Utilities.getUuid().slice(0, 8).toUpperCase(),
+      timestamp: new Date(),
+      clientBranchId: client.branchId || 'BB-HO-001',
+      suggestedBranchId: target.branchId || 'BB-HO-001',
+      isCrossBranch: isCross ? 'true' : 'false',
+      clientProfileId: client.id,
+      clientName: client.fullName || '',
+      clientGender: client.gender || '',
+      suggestedProfileId: target.id,
+      suggestedName: safeTargetName,
+      suggestedGender: target.gender || '',
+      batchLabel: batchLabel,
+      sentDate: sentDate,
+      stage: 'sent',
+      priorityOrder: '',
+      clientFeedback: initialNote,
+      meetingId: '',
+      meetingOutcome: '',
+      createdByUserId: s.userId || '',
+      createdByName: s.name || s.accountRole || 'Manager',
+      updatedAt: new Date(),
+      updatedBy: s.name || s.accountRole || 'Manager'
+    };
+    appendObject_(sheet, MATCH_PROPOSAL_HEADERS, row);
+    existingRows.push(row);
+    created.push(decorateMatchProposal_(row, branchMap));
+  });
+
+  if (created.length) {
+    logActivity_({
+      userId: s.userId,
+      role: s.accountRole,
+      branchId: client.branchId || 'BB-HO-001',
+      action: 'SEND_MATCH_PROPOSALS',
+      entityType: 'MatchProposal',
+      entityId: client.id,
+      details: 'Sent ' + created.length + ' profiles (' + batchLabel + ')'
+    });
+  }
+  return json_({ ok: true, created: created, skipped: skipped, count: created.length });
+}
+
+function updateMatchProposal_(d) {
+  const s = requireMatchManager_(d.token);
+  const activeBranch = activeMatchBranchId_(s);
+  const matchId = String(d.matchId || '').trim();
+  if (!matchId) throw new Error('Match ID is required.');
+
+  const sh = getSheet_(MATCH_PROPOSAL_SHEET, MATCH_PROPOSAL_HEADERS);
+  const found = findByKey_(sh, 'matchId', matchId);
+  const row = found.item;
+
+  if (activeBranch && row.clientBranchId !== activeBranch && row.suggestedBranchId !== activeBranch) {
+    throw new Error('এই ম্যাচ রেকর্ডটি অন্য শাখার অন্তর্ভুক্ত।');
+  }
+
+  const next = Object.assign({}, row);
+  if (d.stage !== undefined && d.stage !== '') {
+    const stage = String(d.stage).trim().toLowerCase();
+    if (MATCH_PROPOSAL_STAGES_.indexOf(stage) === -1) throw new Error('Invalid match stage: ' + stage);
+    next.stage = stage;
+  }
+  if (d.priorityOrder !== undefined) {
+    const cleanPrio = String(d.priorityOrder || '').trim();
+    next.priorityOrder = cleanPrio === '' ? '' : String(Math.max(1, Math.min(99, parseInt(cleanPrio, 10) || 1)));
+  }
+  if (d.clientFeedback !== undefined) next.clientFeedback = String(d.clientFeedback || '').trim();
+  if (d.meetingOutcome !== undefined) next.meetingOutcome = String(d.meetingOutcome || '').trim();
+  if (d.batchLabel !== undefined && String(d.batchLabel).trim()) next.batchLabel = String(d.batchLabel).trim();
+  next.updatedAt = new Date();
+  next.updatedBy = s.name || s.accountRole || 'Manager';
+
+  updateRow_(sh, found.row, MATCH_PROPOSAL_HEADERS, next);
+  logActivity_({
+    userId: s.userId,
+    role: s.accountRole,
+    branchId: activeBranch || row.clientBranchId || 'BB-HO-001',
+    action: 'UPDATE_MATCH_PROPOSAL',
+    entityType: 'MatchProposal',
+    entityId: matchId,
+    details: 'Stage: ' + next.stage + (next.priorityOrder ? ' | Priority #' + next.priorityOrder : '')
+  });
+
+  const branches = readSheet_(BRANCH_SHEET, BRANCH_HEADERS), branchMap = {};
+  branches.forEach(b => branchMap[b.branchId] = b);
+  return json_({ ok: true, proposal: decorateMatchProposal_(next, branchMap) });
+}
+
+function deleteMatchProposal_(d) {
+  const s = requireMatchManager_(d.token);
+  const activeBranch = activeMatchBranchId_(s);
+  const matchId = String(d.matchId || '').trim();
+  if (!matchId) throw new Error('Match ID is required.');
+
+  const sh = getSheet_(MATCH_PROPOSAL_SHEET, MATCH_PROPOSAL_HEADERS);
+  const found = findByKey_(sh, 'matchId', matchId);
+  const row = found.item;
+
+  if (activeBranch && row.clientBranchId !== activeBranch) {
+    throw new Error('শুধুমাত্র যে শাখা প্রস্তাব পাঠিয়েছে সেই শাখার ম্যানেজার বা Super Admin এটি মুছতে পারবেন।');
+  }
+
+  if (String(row.meetingId || '').trim() || String(row.stage || '').toLowerCase() === 'married') {
+    setCellByHeader_(sh, found.row, MATCH_PROPOSAL_HEADERS, 'stage', 'closed');
+    setCellByHeader_(sh, found.row, MATCH_PROPOSAL_HEADERS, 'updatedAt', new Date());
+    setCellByHeader_(sh, found.row, MATCH_PROPOSAL_HEADERS, 'updatedBy', s.name || s.accountRole || 'Manager');
+    return json_({ ok: true, closedOnly: true, message: 'মিটিং বা বিবাহের রেকর্ড থাকায় এটি মুছে না ফেলে Closed করা হয়েছে।' });
+  }
+
+  sh.deleteRow(found.row);
+  logActivity_({
+    userId: s.userId,
+    role: s.accountRole,
+    branchId: row.clientBranchId || 'BB-HO-001',
+    action: 'DELETE_MATCH_PROPOSAL',
+    entityType: 'MatchProposal',
+    entityId: matchId
+  });
+  return json_({ ok: true, message: 'Match proposal deleted.' });
+}
+
+function listMatchProposals_(d) {
+  const s = requireMatchManager_(d.token);
+  const activeBranch = activeMatchBranchId_(s);
+  const branches = readSheet_(BRANCH_SHEET, BRANCH_HEADERS);
+  const branchMap = {};
+  branches.forEach(b => branchMap[b.branchId] = b);
+
+  let rows = readSheet_(MATCH_PROPOSAL_SHEET, MATCH_PROPOSAL_HEADERS);
+  if (activeBranch) {
+    rows = rows.filter(m => m.clientBranchId === activeBranch || m.suggestedBranchId === activeBranch);
+  }
+  const branchFilter = String(d.branchId || '').trim();
+  const stageFilter = String(d.stage || '').trim().toLowerCase();
+  const crossOnly = String(d.crossBranchOnly || '').toLowerCase() === 'true';
+  const q = String(d.query || '').trim().toLowerCase();
+
+  if (branchFilter) rows = rows.filter(m => m.clientBranchId === branchFilter || m.suggestedBranchId === branchFilter);
+  if (stageFilter && stageFilter !== 'all') rows = rows.filter(m => String(m.stage || '').toLowerCase() === stageFilter);
+  if (crossOnly) rows = rows.filter(m => String(m.isCrossBranch || '').toLowerCase() === 'true');
+  if (q) {
+    rows = rows.filter(m => [m.matchId, m.clientProfileId, m.clientName, m.suggestedProfileId, m.suggestedName, m.batchLabel, m.clientFeedback, m.meetingId].join(' ').toLowerCase().includes(q));
+  }
+
+  const decorated = rows.map(m => decorateMatchProposal_(m, branchMap)).reverse();
+  return json_({ ok: true, matchProposals: decorated, total: decorated.length, branches: branches.map(b => ({ branchId: b.branchId, branchName: b.branchName })) });
+}
+
+function syncMatchProposalFromMeeting_(meeting, session, explicitMatchId) {
+  try {
+    if (!meeting) return;
+    const ss = getWorkbook_();
+    const sh = ss.getSheetByName(MATCH_PROPOSAL_SHEET);
+    if (!sh) return;
+    const values = sh.getDataRange().getValues();
+    if (values.length < 2) return;
+    const headers = values[0].map(String);
+    const maleId = String(meeting.maleProfileId || '').trim();
+    const femaleId = String(meeting.femaleProfileId || '').trim();
+    const statusLower = String(meeting.status || '').trim().toLowerCase();
+
+    let nextStage = 'meeting_scheduled';
+    let outcome = meeting.status || 'Scheduled';
+    if (statusLower === 'completed') {
+      nextStage = 'meeting_done';
+      const mo = String(meeting.maleFamilyOpinion || '').trim();
+      const fo = String(meeting.femaleFamilyOpinion || '').trim();
+      if (mo === 'Interested' && fo === 'Interested') outcome = 'Both Interested';
+      else if (mo === 'Not Interested' || fo === 'Not Interested') outcome = 'Not Matched';
+      else if (mo || fo) outcome = [mo && ('Male: ' + mo), fo && ('Female: ' + fo)].filter(Boolean).join(' | ');
+      else outcome = 'Completed';
+    } else if (statusLower === 'cancelled' || statusLower === 'no show') {
+      nextStage = 'selected';
+      outcome = meeting.status || 'Cancelled';
+    }
+
+    for (let i = 1; i < values.length; i++) {
+      const row = rowToObject_(headers, values[i]);
+      const pairMatch =
+        (String(row.clientProfileId) === maleId && String(row.suggestedProfileId) === femaleId) ||
+        (String(row.clientProfileId) === femaleId && String(row.suggestedProfileId) === maleId);
+      const idMatch = explicitMatchId && String(row.matchId) === String(explicitMatchId);
+      if (!idMatch && !pairMatch) continue;
+      if (String(row.stage || '').toLowerCase() === 'married') continue;
+
+      setCellByHeader_(sh, i + 1, MATCH_PROPOSAL_HEADERS, 'meetingId', meeting.meetingId || '');
+      setCellByHeader_(sh, i + 1, MATCH_PROPOSAL_HEADERS, 'stage', nextStage);
+      setCellByHeader_(sh, i + 1, MATCH_PROPOSAL_HEADERS, 'meetingOutcome', outcome);
+      setCellByHeader_(sh, i + 1, MATCH_PROPOSAL_HEADERS, 'updatedAt', new Date());
+      setCellByHeader_(sh, i + 1, MATCH_PROPOSAL_HEADERS, 'updatedBy', (session && session.name) || 'Admin');
+    }
+  } catch (err) {
+    console.error('syncMatchProposalFromMeeting_ error: ' + err.message);
+  }
+}
+
+function syncMatchProposalsOnMarriage_(profileIdA, profileIdB, session) {
+  try {
+    const ss = getWorkbook_();
+    const sh = ss.getSheetByName(MATCH_PROPOSAL_SHEET);
+    if (!sh) return;
+    const values = sh.getDataRange().getValues();
+    if (values.length < 2) return;
+    const headers = values[0].map(String);
+    const idA = String(profileIdA || '').trim();
+    const idB = String(profileIdB || '').trim();
+    const openStages = ['sent', 'selected', 'meeting_scheduled', 'meeting_done'];
+
+    for (let i = 1; i < values.length; i++) {
+      const row = rowToObject_(headers, values[i]);
+      const cid = String(row.clientProfileId || '').trim();
+      const sid = String(row.suggestedProfileId || '').trim();
+      const stageLower = String(row.stage || '').toLowerCase();
+
+      const isMarriedPair = idB && (
+        (cid === idA && sid === idB) || (cid === idB && sid === idA)
+      );
+      if (isMarriedPair) {
+        setCellByHeader_(sh, i + 1, MATCH_PROPOSAL_HEADERS, 'stage', 'married');
+        setCellByHeader_(sh, i + 1, MATCH_PROPOSAL_HEADERS, 'meetingOutcome', 'Marriage Completed');
+        setCellByHeader_(sh, i + 1, MATCH_PROPOSAL_HEADERS, 'updatedAt', new Date());
+        setCellByHeader_(sh, i + 1, MATCH_PROPOSAL_HEADERS, 'updatedBy', (session && session.name) || 'Admin');
+        continue;
+      }
+
+      const involvesMarried = (idA && (cid === idA || sid === idA)) || (idB && (cid === idB || sid === idB));
+      if (involvesMarried && openStages.indexOf(stageLower) !== -1) {
+        setCellByHeader_(sh, i + 1, MATCH_PROPOSAL_HEADERS, 'stage', 'closed');
+        setCellByHeader_(sh, i + 1, MATCH_PROPOSAL_HEADERS, 'updatedAt', new Date());
+        setCellByHeader_(sh, i + 1, MATCH_PROPOSAL_HEADERS, 'updatedBy', (session && session.name) || 'Admin');
+      }
+    }
+  } catch (err) {
+    console.error('syncMatchProposalsOnMarriage_ error: ' + err.message);
+  }
+}
